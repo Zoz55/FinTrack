@@ -95,7 +95,7 @@ function isAllocationId(value: unknown): value is string {
   return typeof value === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,99}$/.test(value) && !['unallocated', 'unclassified', 'prototype'].includes(value) && !Object.prototype.hasOwnProperty.call(Object.prototype, value);
 }
 const isSpendingAllocation = (id: string) => id !== 'savings' && id !== 'investment';
-export function validateLedger(raw: unknown): Ledger {
+export function validateLedger(raw: unknown, paymentMonth = monthKey): Ledger {
   if (!raw || typeof raw !== 'object') throw new Error('This is not a FinTrack backup.');
   const data = raw as Record<string, unknown>;
   if (![1, 2, 3, 4, 5, 6, 7, 8, 9].includes(Number(data.schemaVersion)) || typeof data.schemaVersion !== 'number' || data.currency !== 'EGP' || !Array.isArray(data.entries)) throw new Error('Unsupported backup version or currency.');
@@ -219,7 +219,7 @@ export function validateLedger(raw: unknown): Ledger {
   const recurringPayments: RecurringPayment[] = collection('recurringPayments').map(e => {
     if (typeof e.recurringId !== 'string' || !schedules.has(e.recurringId) || typeof e.month !== 'string' || !isMonth(e.month) || typeof e.entryId !== 'string' || !isDate(e.createdAt) || !isDate(e.updatedAt)) throw new Error('Invalid monthly payment link.');
     const entry = cashEntries.get(e.entryId); const key = `${e.recurringId}:${e.month}`;
-    if (!entry || entry.kind !== 'expense' || monthKey(entry.occurredAt) !== e.month || linkedIds.has(entry.id) || paymentMonths.has(key)) throw new Error('Monthly payment link is missing, duplicated or mismatched. Edit or undo the payment in Monthly spending.');
+    if (!entry || entry.kind !== 'expense' || paymentMonth(entry.occurredAt) !== e.month || linkedIds.has(entry.id) || paymentMonths.has(key)) throw new Error('Monthly payment link is missing, duplicated or mismatched. Edit or undo the payment in Monthly spending.');
     const remainingAppliedMinor = (data.schemaVersion as number) >= 9 ? e.remainingAppliedMinor : undefined;
     if (remainingAppliedMinor !== undefined && (remainingAppliedMinor !== entry.amountMinor || schedules.get(e.recurringId)?.remainingMinor === undefined)) throw new Error('Invalid monthly payment balance link.');
     linkedIds.add(entry.id); paymentMonths.add(key);
@@ -300,11 +300,11 @@ export function bucketLabelForMonth(ledger: Ledger, bucket: string, month: strin
 export function addPlan(ledger: Ledger, month: string, shares: Shares): Ledger {
   return addAllocationPlan(ledger, month, allocationsFromShares(validateShares(shares)));
 }
-export function addAllocationPlan(ledger: Ledger, month: string, raw: Allocation[]): Ledger {
+export function addAllocationPlan(ledger: Ledger, month: string, raw: Allocation[], paymentMonth = monthKey): Ledger {
   if (!isMonth(month)) throw new Error('Choose a valid effective month (1900 or later).');
   const allocations = validateAllocations(raw);
   const revision = Math.max(0, ...ledger.plans.filter(p => p.effectiveMonth === month).map(p => p.revision)) + 1;
-  return validateLedger({ ...ledger, plans: [...ledger.plans, { id: crypto.randomUUID(), effectiveMonth: month, revision, shares: sharesFromAllocations(allocations), allocations, createdAt: new Date().toISOString() }] });
+  return validateLedger({ ...ledger, plans: [...ledger.plans, { id: crypto.randomUUID(), effectiveMonth: month, revision, shares: sharesFromAllocations(allocations), allocations, createdAt: new Date().toISOString() }] }, paymentMonth);
 }
 export function allocateIncome(income: number, raw: Shares): Record<keyof Shares | 'unallocated', number> {
   return allocatePlanIncome(income, allocationsFromShares(validateShares(raw))) as Record<keyof Shares | 'unallocated', number>;
