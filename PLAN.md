@@ -1,5 +1,13 @@
 # FinTrack implementation plan
 
+## Current scope — 2026-12-21
+
+Follow-up authorization includes adding individual expenses from text or receipt details and revising allocation plans via ChatGPT. The website controls write access separately for each account. Preview each change before confirming in ChatGPT. No image storage, arbitrary ledger replacement, transfers or deletion via MCP. The user also requested completing the hosted setup in Brave.
+
+The user's cloud database and ChatGPT request supersedes the offline-only constraints and the proposed Neon/outbox design below. Use Supabase Auth and Postgres, one revisioned schema-v9 JSONB snapshot per user to keep cross-collection links atomic. Compare revisions on every save. Require internet for sign-in and persistence. Keep the installable shell, keep sessions in memory, and only read old IndexedDB on explicit recovery. No automatic migration or financial data in caches. ChatGPT gets separately consented OAuth read access through bounded MCP tools on Vercel. Earlier phase descriptions and verification are historical.
+
+## Historical offline release notes
+
 Status: Phases 1–4 and the authorized allocation/monthly-spending update are implemented. The previous release checks passed; the latest changes have a passing production build but were not tested at the user's request. Deployment, hosted CI and physical-device acceptance remain pending. Phase 5 is planned, not implemented.
 
 ## Product
@@ -177,7 +185,7 @@ Exit: each example above computes correctly; optional investments can remain unu
 - Adding a balance does not retroactively apply earlier payments. Removing tracking clears payment balance links. Editing the schedule without changing its balance preserves concurrent payment updates. Reaching zero does not stop or delete a schedule.
 - Backup merges apply newly imported tracked payments once to an existing tracked balance; incompatible tracking rejects the merge before writing. The production build and Svelte/TypeScript checks pass; tests were not run at the user's request. Physical-device acceptance remains pending.
 
-## Phase 5 — Neon database, authentication, cross-platform sync
+## Superseded Phase 5 proposal — Neon database, authentication, cross-platform sync
 
 Begin after offline workflows and backup recovery pass acceptance. Select an auth provider and add a trusted API/backend: never expose privileged Neon credentials in the browser. Design authenticated per-user access, authorization, validation, rate limits, and tenant isolation before real uploads.
 
