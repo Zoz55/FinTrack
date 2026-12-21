@@ -1,10 +1,12 @@
 # FinTrack
 
-Offline, mobile-first personal finance. Phases 1–4: income, spending, editable allocation plans, monthly payments, account ledgers, ECharts trends, expected income, wishlist forecasts, investment ROI, and JSON backups. Prepared for static Vercel hosting with Bun. No login, API, backend or database dependency.
+Mobile-first personal finance with Supabase Auth, a PostgreSQL ledger, and ChatGPT tools for monthly cash flow, transaction lookup, spending comparisons, investment returns and plan lookup. Optional write access supports reviewing and confirming expenses from text or receipt images and revising allocation plans. ChatGPT reads the image and sends structured fields. FinTrack never stores the receipt image. Includes budgets, monthly payments, transfers, ECharts trends, wishlist forecasts, ROI and JSON backups.
 
 Dark theme only, inspired by the supplied visual reference: near-black (#090a0e), warm gold (#d9b777), warm-white (#e9e4dd), and burgundy (#bc3448). Bold Arial/Helvetica-style typography uses local system fonts so it works offline. Controls, dialogs, app icons, and PWA launch colors follow the same theme, regardless of the device’s light/dark preference. There is no light-mode toggle. The screenshot does not identify an exact font; this is a close visual match.
 
 ## Run with Bun
+
+Follow [DEPLOYMENT.md](DEPLOYMENT.md) to apply the migration, create a confirmed user, and configure the Supabase project URL and publishable key in `.env.local`. Without configuration the app shows setup help and allows downloading earlier browser records.
 
 ```sh
 bun install --frozen-lockfile
@@ -18,17 +20,15 @@ bun run build
 bun run preview
 ```
 
-The build emits a static `dist/` folder. The preview process only serves static files. Deploy that folder to HTTPS static hosting when you want installation on other devices. No application server is required. Service workers require HTTPS or localhost; opening `dist/index.html` using `file://` will not work. The development server does not register the production service worker.
-
-For Vercel, import the repository with the checked-in `vercel.json`. It uses Bun, runs `bun run release` and publishes `dist`. See [DEPLOYMENT.md](DEPLOYMENT.md) for setup, data migration, security/cache settings and verification limits. No deployment was created in this task.
+Vite previews the PWA. Deploy the repository to Vercel for the MCP functions and OAuth discovery routes. The production service worker needs HTTPS or localhost.
 
 ## Use it
 
 Choose a month. Add income or spending with an amount, note and occurrence date/time. Income can be entered more than once a month; choose Salary, Freelance, Business, Bonus, Gift, Other, or enter your own income type. Spending categories accept your own text and suggest categories from existing entries. Edit or delete entries in Activity. Totals describe the selected month; they are not a cumulative bank balance.
 
-Data saves to IndexedDB on this device and browser/origin, in EGP integer piastres. ISO timestamps preserve actual spending and entry creation times separately; display/month grouping follows device-local time. There are no sample financial records, telemetry, external fonts or network API calls. Financial trends are calculated locally.
+Data saves to Supabase in integer EGP piastres. The sign-in session and active ledger stay in memory until the page closes or reloads. Sign in again to load current records. You need an internet connection to save. No telemetry or remote fonts. Dates follow device time. MCP reports use FINTRACK_TIME_ZONE, defaulting to Africa/Cairo.
 
-Use **Backup & data** to export a versioned JSON file. Imports are validated before writing. Merge preserves existing entries with the same ID and adds new ones; replace explicitly replaces the complete ledger. Keep a backup before replacing. Browser data can be cleared or evicted; installed PWAs do not automatically back up data. Different browsers and origins have separate records.
+Use **Backup & data** to export a versioned JSON file. Imports are validated before writing. Merge preserves existing entries with the same ID and adds new ones; replace explicitly replaces the complete ledger. Keep a backup before replacing. To move earlier data, use **Review old browser data** on the original browser and origin. The app leaves those records untouched and waits for confirmation before uploading.
 
 ### Plan & accounts
 
@@ -40,7 +40,7 @@ Each income/spending form has an **Account** field. Spending also has a separate
 
 Wallet, savings and investment account cards show cumulative balances **through the end of the selected month**. Prior balances carry forward. **Set starting funds** records money held before tracking began, without treating it as income; enter zero to clear that amount. There is one editable starting-funds record per account, effective at the entered date/time. It adds to, rather than replaces, recorded transactions, so do not include income already entered. No money or sample entries are created automatically.
 
-**Transfer** records a real movement you made between two different accounts. It changes both balances equally and leaves income/spending totals unchanged. Transfers can be dated, edited, or deleted with confirmation. A withdrawal from savings is a transfer back to the wallet. Direct spending from savings/investment is also supported through the entry form. Negative balances are allowed to represent real records and flagged for review. These are local records; the app does not connect to banks or move real money. Investment account tracking in Phase 2 does not calculate ROI.
+**Transfer** records a real movement you made between two different accounts. It changes both balances equally and leaves income/spending totals unchanged. Transfers can be dated, edited, or deleted with confirmation. A withdrawal from savings is a transfer back to the wallet. Direct spending from savings/investment is also supported through the entry form. Negative balances are allowed to represent real records and flagged for review. The app does not connect to banks or move real money. Investment account tracking in Phase 2 does not calculate ROI.
 
 ### Monthly spending
 
@@ -89,11 +89,11 @@ Investment costs/returns are real cash outflows/inflows in the general ledger, s
 
 ### Backup format and migration
 
-Exports use schema **v9**: `entries`, `plans`, `transfers`, `openings`, `expectedIncomes`, `wishlist`, `investments`, `investmentEvents`, `recurringExpenses`, and `recurringPayments`. Plans include named allocation snapshots and optional fixed amounts; schedules may include tracked remaining balances. EGP values remain integer piastres. Existing v1–v8 data migrates in memory without discarding or inventing financial records or balances. A v6 schedule's last month becomes its last calendar day; open-ended schedules remain open-ended. Mutations read/validate/write in one IndexedDB transaction, retaining simultaneous tab changes without relying on Web Locks. The next successful write commits v9. Legacy missing account means wallet; expense buckets stay unclassified. Export before upgrading, close older app tabs, and apply the update prompt before editing.
+Exports use schema **v9**: `entries`, `plans`, `transfers`, `openings`, `expectedIncomes`, `wishlist`, `investments`, `investmentEvents`, `recurringExpenses`, and `recurringPayments`. Plans include named allocation snapshots and optional fixed amounts; schedules may include tracked remaining balances. EGP values remain integer piastres. Existing v1–v8 data migrates in memory without discarding or inventing financial records or balances. A v6 schedule's last month becomes its last calendar day; open-ended schedules remain open-ended. Every cloud save checks the loaded revision and commits a complete, validated ledger. Stale saves fail. Review the current cloud copy before retrying. Legacy missing account means wallet; expense buckets stay unclassified. Export before upgrading, close older app tabs, and apply the update prompt before editing.
 
 Merge adds new record IDs, keeps current records on matching IDs, current starting funds on matching accounts, and current expected income on matching months. Newly merged tracked payments reduce an existing tracked balance once; merging such a payment into an untracked schedule is rejected. Conflicting plan revisions, duplicate monthly payments, or mismatched/reused cash links reject the whole merge. Replace restores the complete backup; older versions clear newer collections they do not contain. Repeated merges are idempotent. Backup downloads refresh the committed ledger first so they include other tabs’ completed changes.
 
-Install through the browser’s native Install action if available. On iOS/iPadOS: Safari → Share → Add to Home Screen. Open the production app online once and let offline preparation finish before disconnecting. The cached app shell then launches offline. An update banner allows you to finish your entry before reloading.
+Install through the browser’s native Install action if available. On iOS/iPadOS: Safari → Share → Add to Home Screen. Open the production app online once and let offline preparation finish before disconnecting. The app shell can launch offline. Sign-in and ledger requests require internet. An update banner allows you to finish your entry before reloading.
 
 ## Checks
 
@@ -105,7 +105,7 @@ bun audit
 bun run release
 ```
 
-Current verified resolutions: Svelte 5.57.3 · Tailwind 4.3.5 · TypeScript 7.0.2 · Vite 8.3.8 · Bun 1.4.4 · Apache ECharts 6.1.0. Dependencies use `latest` selectors rather than exact pins, except ECharts `6.1.x` and the TypeScript-6 tooling compatibility range. `bun.lock` retains the tested resolutions for production. The latest glob override fixes Workbox build-time dependency advisories; see [deployment notes](DEPLOYMENT.md).
+Current verified resolutions: Svelte 5.57.3 · Tailwind 4.3.5 · TypeScript 7.0.2 · Vite 8.3.8 · Bun 1.4.5 · Apache ECharts 6.1.0. Dependencies use `latest` selectors rather than exact pins, except ECharts `6.1.x` and the TypeScript-6 tooling compatibility range. `bun.lock` retains the tested resolutions for production. The latest glob override fixes Workbox build-time dependency advisories; see [deployment notes](DEPLOYMENT.md).
 
 Svelte-check currently needs the TypeScript 6 tooling API alongside TypeScript 7. The alias layout uses `typescript: "^6"` for tooling and `@typescript/native: "npm:typescript@latest"` for compilation. Both Svelte and standalone checks explicitly select TypeScript 7 and all scripts run with Bun.
 
@@ -122,7 +122,10 @@ Previous v7 verification on 2026-11-17 passed 79 Bun tests (2,320 assertions), S
 - `src/lib/PlanningPanel.svelte`: expected income, wishlist, priorities and scenario forms.
 - `src/lib/investments.ts` / `src/lib/InvestmentsPanel.svelte`: optional investment events, cash linking and realized/unrealized ROI.
 - `src/lib/Chart.svelte` / `src/lib/charting.ts`: accessible, responsive ECharts lifecycle and modular engine loading.
-- `src/lib/storage.ts`: transaction-based IndexedDB persistence.
+- `src/lib/storage.ts`: revision-checked Supabase storage and explicit legacy recovery.
+- `src/Gateway.svelte` and `src/lib/Consent.svelte` handle sign-in and ChatGPT consent.
+- `supabase/migrations/` defines the database, access policies, RPCs and OAuth token hook.
+- `api/` and `server/` implement MCP and discovery.
 - `src/app.css`: Tailwind entry, design tokens, responsive styling.
 - `vite.config.ts`: static build and generated PWA configuration.
 - `vercel.json` / `DEPLOYMENT.md`: Bun/Vercel settings and deployment instructions.
@@ -132,4 +135,4 @@ Previous v7 verification on 2026-11-17 passed 79 Bun tests (2,320 assertions), S
 - `TASKS_HUMAN.md`: physical-device acceptance and future decisions only.
 - `AGENTS.md`: instructions for subsequent agent work.
 
-Neon/auth and cross-device sync remain Phase 5 work. Vercel hosting does not store or synchronize financial records; keep JSON backups.
+Live setup, account linking and migration instructions are in [DEPLOYMENT.md](DEPLOYMENT.md).
