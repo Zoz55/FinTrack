@@ -22,6 +22,8 @@
   },
   "include": [
     "src/**/*.ts",
+    "api/**/*.ts",
+    "server/**/*.ts",
     "src/**/*.svelte",
     "tests/**/*.ts",
     "vite.config.ts",
