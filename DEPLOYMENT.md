@@ -1,18 +1,64 @@
-# Deploy FinTrack to Vercel
+# Deploy FinTrack with Supabase and ChatGPT
 
-The project is prepared for a static Vercel deployment. No API, database, authentication, environment variables or server functions are required. Finance records remain in the browser’s IndexedDB; hosting the app does not back them up or synchronize devices.
+## Current installation
 
-## Deploy
+The [production website](https://fin-track-seven-beta.vercel.app) uses the [Fintech project](https://supabase.com/dashboard/project/yrkfinkwgzvrhachjngz). Both SQL migrations are applied. Skip the migration commands for this project. The MCP URL is `https://fin-track-seven-beta.vercel.app/mcp`. The website and discovery routes passed public HTTP checks. Connecting the actual ChatGPT account requires the OAuth configuration in sections 2 and 3. Keep a backup on each original device before import.
 
-1. Push this project to your Git repository, including `bun.lock` and `vercel.json`. Exclude `node_modules`, `dist`, `.bun-cache` and `.vercel` (already ignored).
-2. Import the repository into Vercel. Select the project root containing `package.json`.
-3. Keep the checked-in settings: framework **Vite**, install command `bun install --frozen-lockfile`, build command `bun run release`, output directory `dist`. `bunVersion: "1.x"` selects the supported rolling Bun runtime family. Do not add a Node engine override.
-4. Deploy. The build runs tests, Bun-based Svelte/TypeScript checks, the production PWA build and artifact verification. GitHub CI additionally audits dependencies.
-5. Use the final HTTPS production domain consistently. Complete the release acceptance checklist below before relying on it for your daily records.
+Use a dedicated Supabase project and a stable Vercel HTTPS origin. The website talks to Supabase directly. Vercel hosts the PWA, consent path and two [web functions](https://vercel.com/docs/functions/runtimes/node-js). Hosting only `dist/` omits the MCP server. No OpenAI API key, database password or Supabase service key is needed by the app.
 
-Vercel’s supported configuration is documented in [Static Configuration](https://vercel.com/docs/project-configuration/vercel-json) and [Bun Runtime](https://vercel.com/docs/functions/runtimes/bun). Bun runs installs, scripts and builds here. The deployed application runs in the browser as static JavaScript; there is no server process to keep alive.
+## 1. Set up the website
 
-## Local release check
+1. Export a JSON backup from each browser or old domain that holds data before upgrading. Preserve the original files privately.
+2. In a dedicated [Supabase project](https://supabase.com/dashboard), run [migration 001](supabase/migrations/202612210001_fintrack.sql) and then [migration 002](supabase/migrations/202612210002_chat_changes.sql) once each in the SQL editor. Leave `fintrack_private` out of the Data API's exposed schemas. Keep `public` exposed for the ledger RPCs. Keep the default Supabase Auth issuer and use asymmetric JWT signing keys.
+3. Under Authentication, disable public sign-ups and anonymous sign-in for personal use. Create a confirmed email/password user under Users. Use the dashboard to manage access and recovery. Deleting this user cascades to their ledger, so export first.
+4. Copy the project URL and **publishable** key from Connect into the first two settings below. For local development use an ignored `.env.local` based on [.env.example](.env.example). Restart Vite after edits. Sign in with the user from step 3.
+5. Import the repository root into Vercel using `vercel.json`. Set the same variables in the production environment, then build. Use a separate Supabase project for untrusted previews. Never put a secret or service-role key in a VITE variable. The app caches the shell and bundles only. A new page load requires sign-in.
+
+| Variable | Value |
+| --- | --- |
+| VITE_SUPABASE_URL | `https://PROJECT_REF.supabase.co` |
+| VITE_SUPABASE_PUBLISHABLE_KEY | Project's `sb_publishable_…` key |
+| VITE_CHATGPT_CLIENT_ID | Dedicated OAuth client ID from step 2 below, public |
+| FINTRACK_ORIGIN | Canonical origin such as `https://fintrack.example.com`, without a path |
+| FINTRACK_TIME_ZONE | IANA time zone for reporting, defaults to `Africa/Cairo` |
+| FINTRACK_WRITE_KEY | Server-only random 32-byte value encoded as 64 lowercase hex characters |
+
+The first two settings enable the website. The next two enable MCP reads. The reporting time zone should match the devices used for entering dates. The browser groups by device-local month. Travel across time zones can move records near midnight across a month boundary. If a linked payment fails month validation, use the original time zone and check the payment before editing. The server rejects invalid ledgers.
+
+## 2. Connect ChatGPT
+
+1. In Supabase Authentication set Site URL to the canonical origin, enable [OAuth Server](https://supabase.com/docs/guides/auth/oauth-server/mcp-authentication) and set the authorization path to `/oauth/consent`. Leave dynamic registration disabled. Register a dedicated confidential OAuth client for ChatGPT using authorization code and PKCE. Enable the OIDC scopes ChatGPT requests. Keep the secret only in the OAuth client setup in ChatGPT. The client ID is public.
+2. Set the client ID, origin and reporting zone above. Redeploy the app. For read-only access run the following SQL after replacing both values. To enable optional writes, use the generated SQL in section 3 instead. The resource must match the complete public MCP URL exactly.
+
+```sql
+insert into fintrack_private.mcp_config (client_id, resource)
+values ('YOUR_OAUTH_CLIENT_ID', 'https://fintrack.example.com/mcp')
+on conflict (singleton) do update
+set client_id = excluded.client_id, resource = excluded.resource;
+```
+
+3. Under Authentication → Hooks enable **Custom Access Token** and select `public.fintrack_token_hook`. On this dedicated client the hook sets a fixed audience and read permission. The server verifies project JWT claims, issuer, expiry, audience and client. A separate owner permission and server credential gate the two allowed types of change. Supabase verifies the token again and enforces the account and access rules in PostgreSQL. See [Supabase token security](https://supabase.com/docs/guides/auth/oauth-server/token-security). The OAuth grant permits reading the user's ledger, including notes. The MCP server sends only the requested results to ChatGPT. It cannot replace the ledger or delete transactions.
+4. Verify the public URL `https://fintrack.example.com/.well-known/oauth-protected-resource/mcp` returns JSON with the exact resource and Supabase issuer. Ensure Vercel deployment protection does not intercept the production endpoint. Apply appropriate request limits at the host and Supabase. Avoid logging authorization headers, ledger payloads, consent query strings or tool results.
+5. In [ChatGPT Plugins](https://chatgpt.com/plugins) select **+ → Add custom MCP server** if available for your account. Enter the HTTPS URL ending in `/mcp`, select OAuth with the predefined client and provide its client ID and secret there. Copy the **exact redirect URI** shown in ChatGPT to the Supabase client's allowlist before connecting. If Supabase initially requires a URI, use your own controlled HTTPS placeholder and replace it before authorizing. Never use a wildcard. See [OpenAI callback requirements](https://developers.openai.com/plugins/build/auth) and [connection instructions](https://developers.openai.com/plugins/deploy/connect-chatgpt).
+6. Review the eight tools and create the connection. In a new conversation select FinTrack, sign in to the same FinTrack account and review the consent page. Try “Compare my spending in November and December 2026, in EGP” or “Show my investment results and separate realized from estimated returns.” Compare totals against the website. Transactions omit notes by default. Tool amounts are integer piastres, with 100 per EGP.
+7. Revoke access in **Backup & data → Revoke ChatGPT access** and disconnect in ChatGPT. Already issued tokens may last to expiry. To disable all MCP reads immediately, remove the singleton configuration row in Supabase. This leaves website records intact.
+
+## 3. Allow expenses and allocation revisions
+
+1. Put the same random `FINTRACK_WRITE_KEY` in the ignored local `.env.local` file and the production Vercel server environment. The local setup for this project already has a generated value. For a fresh installation generate a new 32-byte random hexadecimal secret with a password manager. Keep it out of VITE variables, chat, SQL, screenshots and source control. This value is separate from the OAuth client secret.
+2. With the production OAuth client ID and domain in `.env.local`, run `bun run configure:mcp`. Apply the resulting SQL once in the project SQL editor. It registers the public client ID, exact resource and only the digest of the server credential. Redeploy after server environment changes.
+3. In the website, choose **Backup & data → Enable changes**. This grants the linked client permission to stage and confirm one expense or plan revision. It cannot initiate transfers, overwrite old records or post income. Disable changes to remove pending proposals and block further writes immediately.
+4. Use a client that supports write tools. Attach the receipt to ChatGPT and ask it to read the image and prepare a FinTrack expense. ChatGPT extracts the details. FinTrack receives structured fields and saves one cash entry using the final EGP total. It never stores the image. Check the amount, merchant, category, local time, account and spending bucket. Missing or uncertain facts need your input. The optional receipt arithmetic checks subtotal plus tax and fees minus discount. Item summaries can go in the note. Never include card numbers.
+5. For a plan change, ask for a month and one or more targets. The tool reads the effective allocation, retains unchanged buckets and previews a dated revision. Percentage totals cannot exceed 100%. Fixed amounts can exceed income and trigger a warning. The unallocated remainder stays visible.
+6. Review the preview, then approve in a separate chat message. ChatGPT calls `confirm_change` with the preview ID and approval flag. The server verifies the ticket, session, owner, authorized client and ledger revision. The chat client is responsible for obtaining human approval. Keep its write confirmations enabled. Only the latest preview can be committed within ten minutes. Expired draft details may remain in the private permission row until replaced, committed or disabled. Check the ledger before retrying after a lost response.
+
+## 4. Migrate and verify
+
+On the **same browser and origin** choose **Backup & data → Review old browser data**, or select an exported JSON file. Review counts, income, spending and destination email. Save a copy of the incoming records. Prefer **Merge**. Choose **Replace** only when the incoming file should replace every collection in the signed-in account. Check amounts, dates, schedules and cash links from a second sign-in. The previous IndexedDB data remains untouched. Secure backups separately and configure database backups appropriate for your Supabase plan.
+
+Each account has a single schema-v9 JSONB row with a revision. Writes send the full document after app validation, with a 20 MiB client limit and a 25 MB database limit on PostgreSQL's JSON rendering. The database checks the envelope and revision. The app validates all individual records, links and imports. A stale write fails instead of being replayed. Reload and check current records before retrying an interrupted save. There is no offline write queue or live push. Reopen the app to refresh other devices.
+
+## Release checks
 
 ```sh
 bun install --frozen-lockfile
@@ -21,40 +67,6 @@ bun run release
 bun run preview
 ```
 
-`bun run release` runs 79 tests, type/Svelte checks, static compilation and `scripts/verify-release.ts`. The artifact check verifies the dark standalone manifest, installation icons, every CSS/JS bundle in the offline cache, no remote/inline HTML scripts, no exact package manifest pins, Bun configuration and service-worker cache headers. It checks artifacts/configuration; it does not replace real device or deployed HTTP verification.
+The local preview serves the PWA. Run HTTP checks for OAuth and MCP against the Vercel deployment. Tests exercise the migration with emulated Supabase roles in embedded PostgreSQL, the storage and migration logic, and MCP requests with synthetic data. Hosted Auth, consent, network headers and physical devices require separate acceptance. See [TASKS_HUMAN.md](TASKS_HUMAN.md).
 
-## Data migration to the hosted app
-
-Before switching from localhost or another domain, export JSON using **Backup & data**. Open the production domain and import that file. Different origins—including localhost, Vercel preview deployments and your final domain—have separate IndexedDB databases and service-worker caches. Changing the domain does not automatically move financial records. Close older app tabs and apply the update prompt before editing schema-v9 data.
-
-V9 backups include entries, named percentage/fixed-amount allocation plans, transfers, opening funds, expected income, wishlist, investments, investment events, recurring schedules, optional remaining balances and monthly payment links. V1–v8 backups migrate without inventing records or remaining balances. A replacement restores exactly the fields the older version supports and clears newer collections; export current data first. Merges keep current matching IDs and apply newly merged tracked payments once; incompatible balance tracking, conflicting plan revisions, duplicate monthly payments or inconsistent cash links reject the complete import.
-
-## Caching and security settings
-
-- Hashed bundles under `/assets/` and the hashed Workbox helper are immutable for one year.
-- HTML, manifest and icons revalidate; `sw.js` uses `no-store` and allows root scope. New code is offered through the app’s update prompt. Finish entries before applying it.
-- All chart bundles are precached, including those not opened yet. The initial install must finish online before offline use.
-- The content security policy permits same-origin scripts/workers, local fonts and inline styles needed by Svelte/ECharts. It blocks external scripts, remote API connections, framing, plugins and external form submission. Vercel preview-toolbar/analytics injection is intentionally not allowlisted; those services are not required by this app.
-- No financial records are uploaded by the app. JSON exports contain your data; store backups securely outside browser storage.
-
-## Dependencies and updates
-
-Package declarations use `latest` rather than exact versions. Two compatibility ranges remain: `echarts: "6.1.x"` as requested, and `typescript: "^6"` for Svelte’s tooling API. The compiler itself is latest TypeScript 7 through `@typescript/native: "npm:typescript@latest"` and both checks explicitly use it. Bun is rolling `1.x` on Vercel and latest in CI.
-
-The committed lockfile records the tested resolution. `--frozen-lockfile` deploys that resolution rather than introducing untested upgrades during a release. To refresh packages:
-
-```sh
-bun update
-bun audit
-bun run release
-```
-
-Commit the updated lockfile after checks. Avoid `bun update --latest`: it overrides the TypeScript-6/ECharts-6.1 compatibility ranges. All main package resolutions were checked against registry latest on 2026-11-17; the main versions already matched latest. The latest `glob` override fixes [GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4) and its updated minimatch dependency fixes [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) in Workbox’s build dependency graph. The generated PWA and cache asset check pass with that override. Remove the override when upstream Workbox moves to a patched compatible range.
-
-## Release acceptance and current limits
-
-Previous v7 results on 2026-11-17: 79 tests / 2,320 assertions passed; Svelte/TypeScript checks and production artifact verification passed. For v8 and v9, tests were not run at the user's request. The v9 production build and Svelte/TypeScript checks passed, with 17 resources (~793 KiB) precached. The earlier dependency audit and frozen install were not rerun.
-
-No Vercel deployment was created in this task. GitHub CI was written but has not run on a hosted Linux runner. Browser approval was granted for the current checks: allocation/income/monthly-payment workflows and mobile widths were exercised, and the production preview reloaded and persisted a schedule under offline emulation. Chart controls, actual deployed headers/CSP, physical installation and airplane-mode launch remain unverified. They are tracked in `TASKS_HUMAN.md`.
-
-After deploying, verify the investment examples (20→0 = -20/-100%; 20 plus 20 extra loss = -40/-200%; 20→20 = break-even; 20→40 = +20/+100%), backup restoration, two-tab edits, mobile controls, offline navigation/charts, and update prompts on the final HTTPS origin. The human checklist contains those acceptance tasks.
+For deliberate updates use `bun update`, then audit and run the release checks. Keep the TypeScript tooling and ECharts compatibility ranges. Commit the tested `bun.lock`.
