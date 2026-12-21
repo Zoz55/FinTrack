@@ -1,6 +1,31 @@
 # Agent task checklist
 
-Work one task at a time. `[x]` means completed with evidence; `[ ]` means outstanding. Phases 1–4 and Vercel production preparation are authorized. Human-only tasks belong in `TASKS_HUMAN.md`.
+## ChatGPT spending, receipts and plan changes — 2026-12-21
+
+- [x] 01 — Added website-only permissions and one pending action per account in migration 002. PGlite ran both migrations and 30 assertions including cross-session, altered, stale and repeated commits.
+- [x] 02 — Added get_plan, preview_spending, preview_plan_change and confirm_change plus website permissions. bun test tests/mcp.test.ts passed 73 assertions and bun run check passed.
+- [x] 03 — 86 tests / 2,437 assertions, Svelte and TypeScript clean. Receipt reconciliation, duplicate prevention, dated plan previews and single-use confirmation tested. Release verifies no write key in the browser bundle. See DEPLOYMENT.md for activation.
+- [ ] 04 — Configure and verify hosted Supabase, Vercel and ChatGPT integration where authorized access is available.
+
+Hosted verification: applied both migrations to Fayez / Fintech as one SQL transaction on 2026-12-21. Five public functions present. The Supabase REST gateway rejected anonymous ledger and permission reads with HTTP 401 / 42501. Vercel project fin-track linked. The first candidate failed on TypeScript import extensions. The corrected staged deployment returned the expected protected resource metadata and eight MCP tools. The Vercel CLI created an automation credential for staged checks and it was revoked and checked afterward.
+
+Production deployment dpl_BAyrsxPRm24qypK7zhVRxkx7QyBG is live at https://fin-track-seven-beta.vercel.app. Anonymous HTTP verification on the public domain returned 200 for the website, consent route, no-store service worker, MCP metadata and tools/list. The browser bundle contained the expected project URL and sign-in screen, without the write secret. Calling get_plan without credentials returned HTTP 401 with the expected Bearer challenge. Supabase OAuth server, token hook and client registration, signed-in app operation, data migration and real ChatGPT acceptance are still pending.
+
+## Supabase and read-only ChatGPT MCP — authorized 2026-12-21
+
+- [x] 01 — Define the cloud-only storage boundary and implement account-isolated PostgreSQL persistence with stale-write protection. Migration exercised in PGlite with emulated Supabase roles and claims. bun test tests/database.test.ts passed 16 assertions.
+- [x] 02 — Connect sign-in, cloud saves and explicit recovery of legacy data to the PWA. CloudLedger, sign-in and backup review wired. bun test tests/storage.test.ts passed 4 tests and 27 assertions. bun run check passed.
+- [x] 03 — Add authenticated read-only MCP tools, OAuth consent and discovery. Four read-only tools, Supabase OAuth consent/revocation and protected resource discovery implemented. bun run check passed with zero diagnostics.
+- [x] 04 — Exercise isolation, financial results, release and deployment configuration. See the release log below and DEPLOYMENT.md. Live account and device acceptance are in TASKS_HUMAN.md.
+
+### Cloud release log — 2026-12-21
+
+- Bun 1.4.5 frozen install and bun run release passed. 84 tests, 2,395 assertions, no failures. Svelte and TypeScript reported zero diagnostics. The production build and MCP route/PWA artifact checks passed, with 17 precached resources.
+- bun audit initially reported minimatch and terser build advisories. Range-preserving bun audit fix updated the lockfile. The new audit found no vulnerabilities across 520 packages.
+- PGlite ran the SQL migration using emulated Supabase roles and claims. The MCP SDK HTTP tests used synthetic ledger reads. Production preview with placeholder public configuration built and started. Browser inspection was blocked by unavailable browser access and minimized local windows.
+- No Supabase project, real user login, OAuth exchange, financial upload, hosted deployment or linked ChatGPT account was verified. No live records were changed.
+
+Work one task at a time. `[x]` means completed with evidence; `[ ]` means outstanding. The cloud scope above supersedes earlier offline-only work. Human-only tasks belong in `TASKS_HUMAN.md`.
 
 ## Phase 1
 
@@ -76,7 +101,7 @@ Implementation defaults: monthly budget limits reset without rollover; actual ac
 - [x] Phase 2 — Editable allocation plans and real account/transfer ledgers implemented and automated checks passed. Manual browser/device acceptance remains pending in the human checklist.
 - [x] Phase 3 — ECharts 6.1 trends, expected income and savings-only wishlist planning implemented; automated verification passed. Manual browser/device acceptance remains pending.
 - [x] Phase 4 — Optional investments, cash event links and realized/unrealized ROI implemented. Bun/Vercel production configuration and automated checks pass; deployed/browser/device acceptance remains pending.
-- [ ] Phase 5 — Authenticated Neon migration and resilient cross-platform sync.
+- [x] Cloud storage roadmap revised on 2026-12-21. Supabase replaces the proposed Neon/offline sync plan per the user’s cloud-only request. See the cloud release log.
 
 ## Verification log
 
