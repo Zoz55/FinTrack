@@ -19,7 +19,7 @@ export default defineConfig({
     includeAssets: ['icon.svg', 'icons/*.png'],
     manifest: {
       id: '/', name: 'FinTrack — Your everyday money', short_name: 'FinTrack',
-      description: 'Private, offline income and spending tracking.',
+      description: 'Private, cloud-based income and spending tracking.',
       start_url: '/', scope: '/', display: 'standalone',
       background_color: '#090a0e', theme_color: '#090a0e',
       icons: [
@@ -28,6 +28,6 @@ export default defineConfig({
         { src: '/icons/icon-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
       ]
     },
-    workbox: { globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'], navigateFallback: '/index.html', cleanupOutdatedCaches: true }
+    workbox: { globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'], navigateFallback: '/index.html', navigateFallbackDenylist: [/^\/(?:api|mcp|\.well-known)(?:\/|$|\?)/], cleanupOutdatedCaches: true }
   })]
 });
