@@ -4,6 +4,7 @@
   "version": "0.4.0",
   "type": "module",
   "scripts": {
+    "configure:mcp": "bun scripts/configure-mcp.ts",
     "dev": "bun --bun vite --host 127.0.0.1",
     "build": "bun run check && bun --bun vite build",
     "preview": "bun --bun vite preview --host 127.0.0.1",
@@ -13,10 +14,14 @@
     "verify:release": "bun scripts/verify-release.ts"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "latest",
+    "@supabase/supabase-js": "latest",
+    "zod": "latest",
     "echarts": "6.1.x",
     "svelte": "latest"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "latest",
     "@sveltejs/vite-plugin-svelte": "latest",
     "@tailwindcss/vite": "latest",
     "@types/bun": "latest",
