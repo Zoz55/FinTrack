@@ -1,0 +1,8 @@
+.env*
+.git
+node_modules
+dist
+.svelte-check
+.vercel
+supabase/.temp
+*.log
