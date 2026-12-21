@@ -11,6 +11,14 @@ for (const [name, range] of Object.entries({ ...pkg.dependencies, ...pkg.devDepe
 }
 assert(!pkg.engines?.node, 'Do not override Bun with a Node engine.');
 assert(String(pkg.dependencies.echarts) === '6.1.x', 'Charts must stay on the requested ECharts 6.1 family.');
+for (const [source, destination] of [['/mcp','/api/mcp'], ['/.well-known/oauth-protected-resource/mcp','/api/metadata'], ['/oauth/consent','/index.html']]) {
+  assert(config.rewrites.some((rule: {source:string; destination:string}) => rule.source === source && rule.destination === destination), 'Missing route ' + source);
+}
+if (process.env.VERCEL_ENV === 'production') {
+  assert(/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(process.env.VITE_SUPABASE_URL ?? '') &&
+    process.env.VITE_SUPABASE_PUBLISHABLE_KEY?.startsWith('sb_publishable_'),
+    'Configure VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY before deploying to production.');
+}
 const manifest = JSON.parse(readFileSync('dist/manifest.webmanifest', 'utf8'));
 assert(manifest.display === 'standalone' && manifest.start_url === '/' && manifest.scope === '/', 'Invalid standalone PWA manifest.');
 assert(manifest.background_color === '#090a0e' && manifest.theme_color === '#090a0e', 'PWA must remain dark-only.');
@@ -20,7 +28,13 @@ assert(!/<script[^>]*src=["']https?:/i.test(html), 'Remote script dependency in 
 assert(!/<script\b[^>]*>\s*[^<\s][\s\S]*?<\/script>/i.test(html), 'Inline scripts violate the production CSP.');
 const worker = readFileSync('dist/sw.js', 'utf8');
 const files = readdirSync('dist/assets').filter(name => /\.(js|css)$/.test(name));
+for (const file of files) {
+  const bundle = readFileSync(join('dist/assets',file),'utf8');
+  // The Supabase client itself contains the literal "sb_secret_" prefix.
+  assert(!/sb_secret_[A-Za-z0-9_-]{16,}/.test(bundle) && (!process.env.FINTRACK_WRITE_KEY || !bundle.includes(process.env.FINTRACK_WRITE_KEY)),
+    'Server credentials must stay out of browser bundles.');
+}
 assert(files.some(name => name.startsWith('echarts-')) && files.some(name => name.startsWith('chart-renderer-')), 'Missing local chart bundles.');
 for (const file of files) assert(worker.includes(`assets/${file}`), `Offline cache is missing ${file}`);
 assert(config.headers.some((r: { source: string; headers: { key: string; value: string }[] }) => r.source === '/sw.js' && r.headers.some(h => h.key === 'Cache-Control' && h.value.includes('no-store'))), 'Service worker must not remain in the HTTP cache.');
-console.log(`Release verified: Bun/Vercel static config, ${files.length} cached assets, standalone dark PWA, CSP-compatible HTML, no exact manifest pins.`);
+console.log(`Release verified: Bun/Vercel config and MCP routes, ${files.length} cached assets, standalone dark PWA, CSP-compatible HTML, no exact manifest pins.`);
