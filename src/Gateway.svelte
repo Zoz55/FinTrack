@@ -62,8 +62,10 @@
   let email = $state('');
   let password = $state('');
   let repeat = $state('');
-  let mode = $state<'login' | 'signup' | 'confirm'>('login');
   const confirmation = confirmationNotice(location.hash);
+  let mode = $state<'login' | 'signup' | 'confirm'>(
+    !confirmation && /^\/signup\/?$/.test(location.pathname) ? 'signup' : 'login'
+  );
   if (confirmation) history.replaceState(null, '', location.pathname + location.search);
   let notice = $state(confirmation);
   let retryIn = $state(0);
@@ -82,6 +84,9 @@
     return () => listener?.data.subscription.unsubscribe();
   });
   function switchTo(next: typeof mode) {
+    if (next !== 'confirm' && !authorizationId && /^\/(signup\/?)?$/.test(location.pathname)) {
+      history.replaceState(null, '', next === 'signup' ? '/signup' : '/');
+    }
     mode = next;
     password = repeat = error = notice = '';
   }
@@ -136,6 +141,12 @@
     <section class="panel backup-card">
       <div class="brand"><span class="brand-mark">f<span>↗</span></span>fintrack<span class="brand-dot">.</span></div>
       {#if client}
+        {#if mode !== 'confirm'}
+          <div class="auth-options" role="group" aria-label="Account access">
+            <button type="button" aria-pressed={mode === 'login'} disabled={busy} onclick={() => mode !== 'login' && switchTo('login')}>Sign in</button>
+            <button type="button" aria-pressed={mode === 'signup'} disabled={busy} onclick={() => mode !== 'signup' && switchTo('signup')}>Sign up</button>
+          </div>
+        {/if}
         <h1>{mode === 'login' ? 'Sign in to FinTrack' : mode === 'signup' ? 'Create your account' : 'Check your email'}</h1>
         {#if mode === 'confirm'}
           <p role="status">If <strong>{email.trim()}</strong> needs confirmation, open the link in your inbox or spam folder. Then return here to sign in.</p>
@@ -165,11 +176,6 @@
             <button class="primary-button full-width" disabled={busy}>{mode === 'signup' ? (busy ? 'Creating account…' : 'Create account') : (busy ? 'Signing in…' : 'Sign in')}</button>
           {/if}
         </form>
-        {#if mode !== 'confirm'}
-          <p class="switch">{mode === 'login' ? 'New to FinTrack?' : 'Already have an account?'}
-            <button class="text-button" disabled={busy} onclick={() => switchTo(mode === 'login' ? 'signup' : 'login')}>{mode === 'login' ? 'Sign up' : 'Sign in'}</button>
-          </p>
-        {/if}
         {#if !authorizationId && mode === 'login'}
           <details>
             <summary>Moving from the offline app?</summary>
@@ -190,11 +196,17 @@
 <style>
   .gateway { min-height: 100dvh; margin: 0; display: grid; place-items: center; padding: 20px; }
   .gateway section { width: min(100%, 420px); border-top: 3px solid var(--burgundy); }
-  .gateway h1 { font-size: 26px; margin: 32px 0 10px; }
+  .gateway h1 { font-size: 26px; margin: 22px 0 10px; }
+  .auth-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 24px; }
+  .auth-options button {
+    min-height: 46px; border: 1px solid var(--gold); border-radius: 8px;
+    font-size: 15px; font-weight: 700; color: var(--gold); background: transparent;
+  }
+  .auth-options button:hover { background: var(--gold-wash); }
+  .auth-options button[aria-pressed="true"] { background: var(--gold); color: var(--canvas); }
   .gateway p { line-height: 1.6; margin: 12px 0; overflow-wrap: anywhere; }
   .gateway .full-width { justify-content: center; min-height: 44px; font-size: 14px; }
   .gateway .text-button { min-height: 44px; font-size: 13px; }
-  .gateway .switch { text-align: center; margin: 6px 0 0; }
   .gateway details { margin-top: 12px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; }
   .gateway summary { cursor: pointer; padding-top: 18px; }
   .gateway .notice { background: var(--gold-wash); border-radius: 8px; padding: 12px; }
