@@ -78,6 +78,19 @@ h2, h3 { font-weight: 700; }
 .brand-mark { color: var(--canvas); font-weight: 800; }
 .brand-dot { color: var(--burgundy); }
 .topbar { border-top: 3px solid var(--burgundy); }
+.topbar .connection { flex-shrink: 0; white-space: nowrap; }
+.topbar .signup-link { padding: 9px 12px; border: 1px solid var(--gold); border-radius: 7px; color: var(--gold); }
+.topbar .signup-link:hover { background: var(--gold-wash); }
+.topbar .signup-link, .topbar .text-button { font-weight: 700; font-size: 12px; margin-left: 6px; }
+@media (max-width: 680px) {
+  .topbar .workspace-prefix { display: none; }
+  .topbar .breadcrumb { margin-right: 6px; }
+  .topbar .signup-link, .topbar .text-button { margin-left: 0; }
+}
+@media (max-width: 380px) {
+  .topbar { padding-inline: 12px; }
+  .topbar .signup-link { padding-inline: 7px; }
+}
 .eyebrow, .note-heading strong, .text-button, .privacy-icon { color: var(--gold); }
 .sidebar nav button.active, .mobile-nav button.active { color: var(--gold); background: var(--gold-wash); }
 .sidebar nav button.active { box-shadow: inset 3px 0 var(--burgundy); }
