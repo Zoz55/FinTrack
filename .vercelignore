@@ -5,4 +5,5 @@ dist
 .svelte-check
 .vercel
 supabase/.temp
+scripts/smtp/supabase/.temp
 *.log
