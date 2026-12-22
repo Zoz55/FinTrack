@@ -24,7 +24,7 @@ Vite previews the PWA. Deploy the repository to Vercel for the MCP functions and
 
 ## Use it
 
-Select **Sign up** above the email field or [open registration directly](https://fin-track-seven-beta.vercel.app/signup). If already signed in, the **Sign up** link beside **Sign out** opens a separate tab. Confirm your email before signing in. Each account has a private ledger. See [SMTP settings](DEPLOYMENT.md#email-sign-up-and-smtp) for email delivery.
+Select **Sign up** above the email field on the login page or [open registration directly](https://fin-track-seven-beta.vercel.app/signup). Confirm your email before signing in. Each account has a private ledger. See [SMTP settings](DEPLOYMENT.md#email-sign-up-and-smtp) for email delivery.
 
 Choose a month. Add income or spending with an amount, note and occurrence date/time. Income can be entered more than once a month; choose Salary, Freelance, Business, Bonus, Gift, Other, or enter your own income type. Spending categories accept your own text and suggest categories from existing entries. Edit or delete entries in Activity. Totals describe the selected month; they are not a cumulative bank balance.
 

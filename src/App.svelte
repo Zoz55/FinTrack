@@ -192,7 +192,6 @@
       </span>
       <span class="connection">
         <span class="status-dot" class:disconnected={!online}></span>{online ? 'Supabase' : 'Offline'}
-        <a class="signup-link" href="/signup" target="_blank" rel="noopener noreferrer" aria-label="Sign up for a separate account in a new tab">Sign up</a>
         <button class="text-button" disabled={busy} onclick={logout}>Sign out</button>
       </span>
     </header>
