@@ -24,6 +24,8 @@ Vite previews the PWA. Deploy the repository to Vercel for the MCP functions and
 
 ## Use it
 
+Select **Sign up** and confirm your email before signing in. Each account has a private ledger. The owner must [configure SMTP](DEPLOYMENT.md#email-sign-up-and-smtp) for delivery outside the Supabase team.
+
 Choose a month. Add income or spending with an amount, note and occurrence date/time. Income can be entered more than once a month; choose Salary, Freelance, Business, Bonus, Gift, Other, or enter your own income type. Spending categories accept your own text and suggest categories from existing entries. Edit or delete entries in Activity. Totals describe the selected month; they are not a cumulative bank balance.
 
 Data saves to Supabase in integer EGP piastres. The sign-in session and active ledger stay in memory until the page closes or reloads. Sign in again to load current records. You need an internet connection to save. No telemetry or remote fonts. Dates follow device time. MCP reports use FINTRACK_TIME_ZONE, defaulting to Africa/Cairo.
