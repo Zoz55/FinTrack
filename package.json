@@ -4,6 +4,7 @@
   "version": "0.4.0",
   "type": "module",
   "scripts": {
+    "configure:smtp": "bun scripts/configure-smtp.ts",
     "configure:mcp": "bun scripts/configure-mcp.ts",
     "dev": "bun --bun vite --host 127.0.0.1",
     "build": "bun run check && bun --bun vite build",
