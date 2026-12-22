@@ -64,3 +64,5 @@ Only tasks delegated to the human appear here. These are acceptance checks and f
 - [x] Deployed the local workspace to the existing Vercel project on 2026-12-21. Hosted GitHub CI remains unverified.
 - [ ] Export records from previous origins and confirm each merge into the chosen account.
 - [ ] On that final deployment verify actual HTTP cache/security headers, no CSP errors, phone layout/navigation/forms, installation, offline warning and online reconnection, and update prompts. These runtime/device checks remain unverified by the agent.
+
+- [ ] After deployment, sign in on Android, refresh the same tab and verify the ledger loads without another login; sign out, refresh again and verify the login page appears.

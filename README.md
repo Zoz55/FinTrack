@@ -28,7 +28,7 @@ Select **Sign up** above the email field on the login page or [open registration
 
 Choose a month. Add income or spending with an amount, note and occurrence date/time. Income can be entered more than once a month; choose Salary, Freelance, Business, Bonus, Gift, Other, or enter your own income type. Spending categories accept your own text and suggest categories from existing entries. Edit or delete entries in Activity. Totals describe the selected month; they are not a cumulative bank balance.
 
-Data saves to Supabase in integer EGP piastres. The sign-in session and active ledger stay in memory until the page closes or reloads. Sign in again to load current records. You need an internet connection to save. No telemetry or remote fonts. Dates follow device time. MCP reports use FINTRACK_TIME_ZONE, defaulting to Africa/Cairo.
+Data saves to Supabase in integer EGP piastres. The Supabase sign-in session uses tab-scoped session storage, so refreshing restores the session. The active ledger stays in memory and is retrieved again from Supabase. Sign out when finished; on browsers that block session storage, reload requires another sign-in. You need an internet connection to save. No telemetry or remote fonts. Dates follow device time. MCP reports use FINTRACK_TIME_ZONE, defaulting to Africa/Cairo.
 
 Use **Backup & data** to export a versioned JSON file. Imports are validated before writing. Merge preserves existing entries with the same ID and adds new ones; replace explicitly replaces the complete ledger. Keep a backup before replacing. To move earlier data, use **Review old browser data** on the original browser and origin. The app leaves those records untouched and waits for confirmation before uploading.
 

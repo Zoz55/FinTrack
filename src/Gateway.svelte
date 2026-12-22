@@ -6,6 +6,7 @@
   import Consent from './lib/Consent.svelte';
   import { CloudLedger, readLegacyLedger, downloadBackup } from './lib/storage';
   import { confirmationNotice, requestConfirmation } from './lib/registration';
+  import { createTabAuthStorage } from './lib/session-storage';
 
   async function rescue() {
     try { downloadBackup(await readLegacyLedger()); }
@@ -73,10 +74,13 @@
   const url = import.meta.env.VITE_SUPABASE_URL ?? '';
   const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '';
   const configured = /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(url) && key?.startsWith('sb_publishable_');
+  const storageKey = configured ? 'fintrack-auth-' + new URL(url).hostname.split('.')[0] : 'fintrack-auth';
+  const authStorage = createTabAuthStorage(storageKey);
   const client = configured ? createClient(url, key, {
-    auth: { persistSession: false, detectSessionInUrl: false, autoRefreshToken: true }
+    auth: { persistSession: true, storage: authStorage, storageKey, detectSessionInUrl: false, autoRefreshToken: true }
   }) : null;
   let session = $state.raw<Session | null>(null);
+  let sessionReady = $state(!client);
   let email = $state('');
   let password = $state('');
   let repeat = $state('');
@@ -98,7 +102,7 @@
   const updateSW = registerSW({ onNeedRefresh() { updateReady = true; } });
 
   onMount(() => {
-    const listener = client?.auth.onAuthStateChange((_event, value) => { session = value; });
+    const listener = client?.auth.onAuthStateChange((_event, value) => { session = value; sessionReady = true; });
     return () => listener?.data.subscription.unsubscribe();
   });
   function switchTo(next: typeof mode) {
@@ -134,14 +138,14 @@
   }
   async function logout() {
     session = null;
-    try { await client?.auth.signOut({ scope: 'local' }); }
-    finally { location.replace('/'); }
+    try { await client?.auth.stopAutoRefresh(); await client?.auth.signOut({ scope: 'local' }); }
+    finally { authStorage.clearSession(); location.replace('/'); }
   }
   const store = new CloudLedger((name, params) => client!.rpc(name, params));
 </script>
 
 {#if updateReady}
-  <div class="update-banner"><span>Finish your changes before updating. You’ll need to sign in again.</span>
+  <div class="update-banner"><span>Finish your changes before updating.</span>
     <button class="text-button" onclick={() => updateSW(true)}>Update app</button>
   </div>
 {/if}
@@ -158,7 +162,10 @@
   <main class="gateway">
     <section class="panel backup-card">
       <div class="brand"><span class="brand-mark">f<span>↗</span></span>fintrack<span class="brand-dot">.</span></div>
-      {#if client}
+      {#if client && !sessionReady}
+        <h1>Checking your session</h1>
+        <p role="status">Opening your private ledger…</p>
+      {:else if client}
         {#if mode !== 'confirm'}
           <div class="auth-options" role="group" aria-label="Account access">
             <button type="button" aria-pressed={mode === 'login'} disabled={busy} onclick={() => mode !== 'login' && switchTo('login')}>Sign in</button>
@@ -171,7 +178,7 @@
         {:else if mode === 'signup'}
           <p>Start with a private, empty ledger. We’ll email you a link to confirm your address.</p>
         {:else}
-          <p>{authorizationId ? 'Sign in to review the ChatGPT request.' : 'Access your private ledger across devices. Sign in again after reloading or closing this page.'}</p>
+          <p>{authorizationId ? 'Sign in to review the ChatGPT request.' : 'Access your private ledger across devices. Your sign-in survives refreshes in this tab. Sign out when finished.'}</p>
         {/if}
         {#if notice}<p class="notice" role="status">{notice}</p>{/if}
         <form onsubmit={submit}>

@@ -1,5 +1,9 @@
 # Agent task checklist
 
+## Keep sign-in on refresh — 2026-12-22
+
+- [x] Preserve Supabase auth state for the current browser tab using session storage; keep financial data in memory, restore the session before showing login, and clear the session on explicit sign-out. Cloud clone of e760009: 93 tests passed, including synthetic SDK session restoration; Svelte/TypeScript clean, production PWA build and release verification passed. Not deployed.
+
 ## Account entry points — 2026-12-22
 
 - [x] 02 — Removed registration from the signed-in dashboard and retained it on the login page and at /signup. Local build completed with zero diagnostics. Vercel deployed dpl_GSjZm8JAKZir8t8dnBf6DYNSR6ht to the production domain. Tests remain deferred.
