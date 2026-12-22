@@ -49,7 +49,7 @@
   <h1>Connect ChatGPT?</h1>
   {#if error}<p class="form-error" role="alert">{error}</p>
   {:else if details}
-    <p>{details.client.name} will have read access to your ledger, including transaction notes. If you enable changes under Backup &amp; data, it can also add expenses and revise allocation plans. After connecting, you can enable changes in FinTrack. It cannot delete transactions.</p>
+    <p>{details.client.name} will have read access to your ledger, including transaction notes. If you enable changes under Backup &amp; data, it can also add and correct expenses and revise allocation plans. After connecting, you can enable changes in FinTrack. It cannot delete transactions.</p>
     <p>Identity permissions requested — {details.scope}. You can revoke access under Backup &amp; data.</p>
     <div class="dialog-actions">
       <button class="secondary-button" disabled={busy} onclick={() => decide(false)}>Deny</button>

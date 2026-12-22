@@ -1,6 +1,6 @@
 # FinTrack
 
-Mobile-first personal finance with Supabase Auth, a PostgreSQL ledger, and ChatGPT tools for monthly cash flow, transaction lookup, spending comparisons, investment returns and plan lookup. Optional write access supports reviewing and confirming expenses from text or receipt images and revising allocation plans. ChatGPT reads the image and sends structured fields. FinTrack never stores the receipt image. Includes budgets, monthly payments, transfers, ECharts trends, wishlist forecasts, ROI and JSON backups.
+Mobile-first personal finance with Supabase Auth, a PostgreSQL ledger, and ChatGPT tools for monthly cash flow, transaction lookup, spending comparisons, investment returns and plan lookup. Optional write access supports reviewing and confirming expenses from text or receipt images, correcting existing expenses, and revising allocation plans. ChatGPT reads the image and sends structured fields. FinTrack never stores the receipt image. Includes budgets, monthly payments, transfers, ECharts trends, wishlist forecasts, ROI and JSON backups.
 
 Dark theme only, inspired by the supplied visual reference: near-black (#090a0e), warm gold (#d9b777), warm-white (#e9e4dd), and burgundy (#bc3448). Bold Arial/Helvetica-style typography uses local system fonts so it works offline. Controls, dialogs, app icons, and PWA launch colors follow the same theme, regardless of the device’s light/dark preference. There is no light-mode toggle. The screenshot does not identify an exact font; this is a close visual match.
 

@@ -24,6 +24,7 @@ test('Postgres isolates users, rejects stale revisions and limits OAuth to reads
     await db.exec(await Bun.file('supabase/migrations/202612210001_fintrack.sql').text());
     await db.exec(await Bun.file('supabase/migrations/202612210002_chat_changes.sql').text());
     await db.exec(await Bun.file('supabase/migrations/202612220003_chat_client_discovery.sql').text());
+    await db.exec(await Bun.file('supabase/migrations/202612220004_mcp_expense_edit.sql').text());
     const discover = async () => (await db.query<{id:string|null}>('select public.fintrack_mcp_client_id() as id')).rows[0].id;
     await db.query('insert into fintrack_private.mcp_config(client_id,resource) values ($1,$2)', ['chat',resource]);
     const login = (sub: string, extra = {}) =>
@@ -94,14 +95,34 @@ test('Postgres isolates users, rejects stale revisions and limits OAuth to reads
     expect((await change(null,preview.confirmationId)).savedId).toBe('one');
     await expect(change(null,preview.confirmationId,'test',3)).rejects.toThrow();
     await expect(read(resource)).resolves.toEqual({revision:3,document:{...emptyLedger(),entries:[expense]}});
-    const stale = await change({...expense,id:'two'},null,'test',3);
-    await login(alice);
-    await save(3);
+    const replacement = {...expense,amountMinor:1334,updatedAt:'2026-12-02T12:00:00.000Z'};
+    const correction = {kind:'expense_edit',id:'one',record:replacement};
+    const invalids = [
+      {...correction,id:'missing'},
+      {...correction,record:{...replacement,id:'new'}},
+      {...correction,record:{...replacement,kind:'income'}},
+      {...correction,record:{...replacement,createdAt:'2026-12-02T12:00:00.000Z'}},
+      {...correction,record:{...replacement,amountMinor:0}}
+    ];
+    for (const invalid of invalids) await expect(change(invalid,null,'test',3)).rejects.toThrow();
+    const edited = await change(correction,null,'test',3);
+    await expect(read(resource)).resolves.toEqual({revision:3,document:{...emptyLedger(),entries:[expense]}});
+    await login(alice,{...claims,session_id:'different'});
+    await expect(change(null,edited.confirmationId,'test',3)).rejects.toThrow();
+    await login(bob,{...claims,sub:bob});
+    await expect(change(null,edited.confirmationId,'test',1)).rejects.toThrow();
     await login(alice,claims);
-    await expect(change(null,stale.confirmationId,'test',4)).rejects.toThrow();
+    expect((await change(null,edited.confirmationId,'test',3)).savedId).toBe('one');
+    await expect(read(resource)).resolves.toEqual({revision:4,document:{...emptyLedger(),entries:[replacement]}});
+    await expect(change(null,edited.confirmationId,'test',4)).rejects.toThrow();
+    const stale = await change({...correction,record:{...replacement,amountMinor:2000}},null,'test',4);
+    await login(alice);
+    await save(4);
+    await login(alice,claims);
+    await expect(change(null,stale.confirmationId,'test',5)).rejects.toThrow();
     await login(alice);
     await permissions(false);
     await login(alice,claims);
-    await expect(change(expense,null,'test',4)).rejects.toThrow();
+    await expect(change(expense,null,'test',5)).rejects.toThrow();
   } finally { await db.close(); }
 }, 30000);

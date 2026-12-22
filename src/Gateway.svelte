@@ -57,7 +57,7 @@
   });
   async function toggleAccess() {
     if (writes === null || (!connected && !writes)) { await permissions(); return; }
-    if (!writes && !confirm('Allow your linked ChatGPT client to post expenses and revise plans after review? Review the details before confirming each change in ChatGPT.')) return;
+    if (!writes && !confirm('Allow your linked ChatGPT client to post or correct expenses and revise plans after review? Review the details before confirming each change in ChatGPT.')) return;
     await permissions(!writes);
   }
   async function revoke() {

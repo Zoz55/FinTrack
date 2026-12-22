@@ -14,6 +14,8 @@ Only tasks delegated to the human appear here. These are acceptance checks and f
 - [ ] In a new chat select @Fintech. Compare a month with the app, check transaction note visibility and verify revocation. Confirm the reporting time zone matches your devices.
 - [ ] If you want writes, enable changes in Backup & data, review a real receipt preview and confirm the total, time, category and account before posting. Review an allocation change and verify a second confirmation cannot post the same change twice.
 
+- [ ] Apply migration 004 and deploy; refresh the plugin tools, then review and confirm an expense correction and check the original transaction ID and totals.
+
 ## Phase 1 device acceptance
 
 - [ ] Run `bun run build` then `bun run preview`, open the printed localhost URL in your browser, and check the overview, spending/income forms, edit/delete, search, and backup import/export. The agent checked selected workflows and a production offline simulation; complete broader acceptance with your own test records.

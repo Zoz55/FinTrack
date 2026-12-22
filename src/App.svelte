@@ -216,7 +216,7 @@
           {#if revoke}
             <h2>ChatGPT</h2>
             <p>Connect to <code style="overflow-wrap:anywhere">{location.origin}/mcp</code> with OAuth.</p>
-            <p>{connected === null ? 'Checking connection…' : !connected ? writes ? 'Not connected. Changes are still enabled for the registered client; you can disable them here.' : 'Not connected. Connect FinTrack in ChatGPT, then refresh access here.' : writes ? 'Connected. ChatGPT can add expenses and revise your allocation plan. Review each preview in ChatGPT before confirming.' : 'Connected with read-only access. Enable changes to record expenses and revise your plan after review.'}</p>
+            <p>{connected === null ? 'Checking connection…' : !connected ? writes ? 'Not connected. Changes are still enabled for the registered client; you can disable them here.' : 'Not connected. Connect FinTrack in ChatGPT, then refresh access here.' : writes ? 'Connected. ChatGPT can add and correct expenses and revise your allocation plan. Review each preview in ChatGPT before confirming.' : 'Connected with read-only access. Enable changes to record or correct expenses and revise your plan after review.'}</p>
             {#if permissionError}<p role="alert">{permissionError}</p>{/if}
             <div class="dialog-actions">
               <button class="secondary-button" disabled={permissionBusy} onclick={toggleAccess}>{writes ? 'Disable changes' : connected !== true || writes === null ? 'Refresh access' : 'Enable changes'}</button>

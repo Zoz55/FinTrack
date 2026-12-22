@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { configuration, metadata, permitted } from '../server/config';
 import { handleMcp } from '../server/mcp';
-import { emptyLedger } from '../src/lib/finance';
+import { emptyLedger, type Ledger } from '../src/lib/finance';
 
 const config = configuration({ VITE_SUPABASE_URL:'https://example.supabase.co',
   VITE_SUPABASE_PUBLISHABLE_KEY:'sb_publishable_example',
@@ -32,7 +32,7 @@ test('MCP discovery works without financial access, distinguishes reads from wri
   const list = await handleMcp(request('tools/list',{}),config);
   const tools = (await list.json() as any).result.tools;
   expect(tools.filter((t:any)=>t.annotations.readOnlyHint).map((t:any)=>t.name)).toEqual(['get_plan','monthly_cash_flow','spending_insights','list_transactions','investment_results']);
-  expect(tools.filter((t:any)=>t.annotations.readOnlyHint===false).map((t:any)=>t.name)).toEqual(['preview_spending','preview_plan_change','confirm_change']);
+  expect(tools.filter((t:any)=>t.annotations.readOnlyHint===false).map((t:any)=>t.name)).toEqual(['preview_spending','preview_expense_edit','preview_plan_change','confirm_change']);
 });
 
 test('OAuth challenge, token boundaries, invalid origins and failed ledger reads', async () => {
@@ -58,6 +58,7 @@ test('Cairo boundaries, comparisons, bounded transaction results and private not
   expect((await call('spending_insights',{month})).structuredContent).toMatchObject({previousMinor:2000,changeMinor:-766});
   const rows = await call('list_transactions',{month,limit:1});
   expect(rows.structuredContent.transactions).toHaveLength(1);
+  expect(rows.structuredContent.transactions[0]).toMatchObject({id:'1',editable:true});
   expect(JSON.stringify(rows)).not.toContain(entry.note);
   expect((await call('list_transactions',{month,includeNotes:true})).structuredContent.transactions[0].note).toBe(entry.note);
   expect((await call('list_transactions',{month,owner_id:'other'})).isError).toBe(true);
@@ -112,4 +113,34 @@ test('plan preview keeps untouched buckets, exact piastres and prior unallocated
     [{id:'unallocated',percent:'1'}],[{id:'fun',remove:true},{id:'fun',percent:'1'}],[{id:'fun',percent:'5'}]])
     expect((await invoke('preview_plan_change',{month,changes})).isError).toBe(true);
   expect(writes).toHaveLength(1);
+});
+
+test('expense edit stages a replacement, preserves unchanged values and refuses invalid targets',async()=>{
+  const {writes,invoke}=simulated();
+  const result=await invoke('preview_expense_edit',{id:'1',totalEgp:'13.34'});
+  expect(result.structuredContent.before).toMatchObject({id:'1',totalEgp:'12.34',note:entry.note});
+  expect(result.structuredContent.after).toMatchObject({id:'1',totalEgp:'13.34',occurredAt:at,category:entry.category});
+  expect(writes[0]).toMatchObject({revision:7,draft:{id:'1',kind:'expense_edit',record:{
+    ...entry,amountMinor:1334,updatedAt:expect.any(String)}}});
+  expect(ledger.entries[0].amountMinor).toBe(1234);
+  for(const args of [{id:'2',totalEgp:'1'},{id:'wrong',totalEgp:'1'},{id:'1',totalEgp:'0'},
+    {id:'1',totalEgp:'12.34'},{id:'1',bucket:'savings'},{id:'1',account:'bad'},
+    {id:'1',kind:'income'},{id:'1',owner_id:'other'},{id:'1',totalEgp:'-5'}])
+    expect((await invoke('preview_expense_edit',args)).isError).toBe(true);
+  expect(writes).toHaveLength(1);
+  expect((await invoke('confirm_change',{confirmationId:ticket,approved:true})).structuredContent.revision).toBe(8);
+  expect(writes[1]).toEqual({revision:7,confirmation:ticket});
+});
+
+test('linked cash records are not offered or accepted for standalone expense edits',async()=>{
+  const linked:Ledger={...emptyLedger(),entries:[{...entry,kind:'expense',account:'wallet'}],
+    recurringExpenses:[{id:'schedule',name:'Rent',amountMinor:1234,category:'Food',account:'wallet',
+      startMonth:'2026-12',createdAt:at,updatedAt:at}],
+    recurringPayments:[{id:'payment',recurringId:'schedule',month:'2026-12',entryId:'1',createdAt:at,updatedAt:at}]};
+  let attempted=0;
+  const run=async(name:string,args:object)=>(await (await handleMcp(request('tools/call',{name,arguments:args},'a.b.c'),config,
+    async()=>({revision:7,document:linked}),()=>async()=>{attempted++;return {confirmationId:ticket};})).json() as any).result;
+  expect((await run('list_transactions',{month:'2026-12'})).structuredContent.transactions[0]).toMatchObject({id:'1',editable:false});
+  expect((await run('preview_expense_edit',{id:'1',totalEgp:'13.34'})).isError).toBe(true);
+  expect(attempted).toBe(0);
 });
