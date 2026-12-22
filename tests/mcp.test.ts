@@ -4,7 +4,7 @@ import { handleMcp } from '../server/mcp';
 import { emptyLedger } from '../src/lib/finance';
 
 const config = configuration({ VITE_SUPABASE_URL:'https://example.supabase.co',
-  VITE_SUPABASE_PUBLISHABLE_KEY:'sb_publishable_example', VITE_CHATGPT_CLIENT_ID:'chat',
+  VITE_SUPABASE_PUBLISHABLE_KEY:'sb_publishable_example',
   FINTRACK_ORIGIN:'https://example.org' })!;
 const at = '2026-11-30T22:30:00.000Z';
 const entry = {id:'1', note:'Sensitive memo', amountMinor:1234, category:'Food', kind:'expense', occurredAt:at, createdAt:at, updatedAt:at};
@@ -45,8 +45,8 @@ test('OAuth challenge, token boundaries, invalid origins and failed ledger reads
   expect((await handleMcp(request('tools/call',params,'a.b.c'),config,async()=>({revision:3,document:{}}))).status).toBe(503);
   const claims = {iss:config.issuer,aud:config.resource,role:'authenticated',sub:'owner',client_id:'chat',fintrack_access:'read',exp:Date.now()/1000+60};
   expect(permitted(claims,config)).toBe(true);
-  expect(permitted({...claims,client_id:''},{...config,clientId:''})).toBe(false);
-  for (const change of [{aud:'authenticated'},{client_id:'other'},{iss:'other'},{exp:1},{fintrack_access:'write'},{sub:''},{is_anonymous:true}])
+  expect(permitted({...claims,client_id:''},config)).toBe(false);
+  for (const change of [{aud:'authenticated'},{client_id:null},{iss:'other'},{exp:1},{fintrack_access:'write'},{sub:''},{is_anonymous:true}])
     expect(permitted({...claims,...change},config)).toBe(false);
 });
 

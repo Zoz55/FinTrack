@@ -11,9 +11,9 @@
   import { accountIds, accountLabels, bucketLabelForMonth, defaultCategories, emptyLedger, isMonth, localDateTime, mergeLedgers, monthKey, occurrenceTime, parseAmount, spendingBucketsForMonth, totals, validateLedger, type AccountId, type BudgetBucket, type Entry, type EntryKind, type Ledger } from './lib/finance';
   import { recurringForMonth, undoRecurringPayment, updateRecurringPaymentEntry } from './lib/recurring';
   import { downloadBackup, readLegacyLedger, type CloudLedger } from './lib/storage';
-  let { store, email, logout, revoke, writes, permissionBusy, permissionError, toggleAccess }: {
+  let { store, email, logout, revoke, connected, writes, permissionBusy, permissionError, toggleAccess }: {
     revoke?: () => Promise<void>; store: CloudLedger; email: string; logout: () => Promise<void>;
-    writes: boolean | null; permissionBusy: boolean; permissionError: string; toggleAccess: () => Promise<void>;
+    connected: boolean | null; writes: boolean | null; permissionBusy: boolean; permissionError: string; toggleAccess: () => Promise<void>;
   } = $props();
 
   type InstallEvent = Event & { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }> };
@@ -216,11 +216,11 @@
           {#if revoke}
             <h2>ChatGPT</h2>
             <p>Connect to <code style="overflow-wrap:anywhere">{location.origin}/mcp</code> with OAuth.</p>
-            <p>{writes === null ? 'Checking access…' : writes ? 'ChatGPT can add expenses and revise your allocation plan. Review each preview in ChatGPT before confirming.' : 'Read-only access. Enable changes to record expenses from receipts and revise your plan in ChatGPT.'}</p>
+            <p>{connected === null ? 'Checking connection…' : !connected ? writes ? 'Not connected. Changes are still enabled for the registered client; you can disable them here.' : 'Not connected. Connect FinTrack in ChatGPT, then refresh access here.' : writes ? 'Connected. ChatGPT can add expenses and revise your allocation plan. Review each preview in ChatGPT before confirming.' : 'Connected with read-only access. Enable changes to record expenses and revise your plan after review.'}</p>
             {#if permissionError}<p role="alert">{permissionError}</p>{/if}
             <div class="dialog-actions">
-              <button class="secondary-button" disabled={permissionBusy} onclick={toggleAccess}>{writes === null ? 'Check access' : writes ? 'Disable changes' : 'Enable changes'}</button>
-              <button class="text-button" disabled={permissionBusy} onclick={revoke}>Revoke ChatGPT access</button>
+              <button class="secondary-button" disabled={permissionBusy} onclick={toggleAccess}>{writes ? 'Disable changes' : connected !== true || writes === null ? 'Refresh access' : 'Enable changes'}</button>
+              <button class="text-button" disabled={permissionBusy || connected !== true} onclick={revoke}>Revoke ChatGPT access</button>
             </div>
           {/if}
           {#if !installed}<p>To install, use your browser menu or Safari → Share → Add to Home Screen.</p>{/if}

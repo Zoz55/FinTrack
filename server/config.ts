@@ -5,19 +5,19 @@ export function configuration(env: Record<string, string | undefined> = process.
     (env.VERCEL_PROJECT_PRODUCTION_URL ? 'https://' + env.VERCEL_PROJECT_PRODUCTION_URL : undefined);
   const project = env.VITE_SUPABASE_URL?.replace(/\/$/, '');
   const key = env.VITE_SUPABASE_PUBLISHABLE_KEY;
-  // Discovery must work before the OAuth redirect and client are registered.
-  const clientId = env.VITE_CHATGPT_CLIENT_ID ?? '';
   if (!origin || !/^https:\/\/[a-z0-9.-]+$/.test(origin) || !project ||
       !/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(project) ||
       !key?.startsWith('sb_publishable_')) return null;
   return { origin, resource: origin + '/mcp', project, issuer: project + '/auth/v1',
-    key, clientId, timeZone: env.FINTRACK_TIME_ZONE || 'Africa/Cairo',
+    key, timeZone: env.FINTRACK_TIME_ZONE || 'Africa/Cairo',
     writeKey: env.FINTRACK_WRITE_KEY };
 }
 export type Config = NonNullable<ReturnType<typeof configuration>>;
 export function permitted(claims: Record<string, unknown>, config: Config) {
-  return !!config.clientId && claims.iss === config.issuer && claims.aud === config.resource &&
-    claims.client_id === config.clientId && claims.fintrack_access === 'read' &&
+  // Cryptographic/claim prefilter only. fintrack_read independently matches the
+  // exact registered client and resource in the database before exposing data.
+  return claims.iss === config.issuer && claims.aud === config.resource &&
+    typeof claims.client_id === 'string' && !!claims.client_id && claims.fintrack_access === 'read' &&
     claims.role === 'authenticated' && claims.is_anonymous !== true &&
     typeof claims.sub === 'string' && !!claims.sub &&
     typeof claims.exp === 'number' && claims.exp > Date.now() / 1000;
@@ -35,6 +35,8 @@ export async function readAuthorized(config: Config, token: string) {
   const client = scopedClient(config, token);
   const { data } = await client.auth.getClaims(token);
   if (!data || !permitted(data.claims, config)) return null;
+  // Never trust a client ID from the caller or from browser configuration.
+  // The signed JWT and database registry together authorize this request.
   const result = await client.rpc('fintrack_read', { mcp_resource: config.resource });
   if (result.status === 401 || result.status === 403) return null;
   if (result.error || !result.data) throw new Error('Ledger unavailable');

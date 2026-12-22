@@ -12,43 +12,61 @@
     catch (e) { error = e instanceof Error ? e.message : 'Unable to read the old browser ledger.'; }
   }
   const authorizationId = new URLSearchParams(location.search).get('authorization_id');
-  const chatClient = import.meta.env.VITE_CHATGPT_CLIENT_ID;
+  let chatClient = $state<string | null>(null);
+  let connected = $state<boolean | null>(null);
   let writes = $state<boolean | null>(null);
   let permissionBusy = $state(false);
   let permissionError = $state('');
   async function permissions(enabled?: boolean) {
-    if (!client || !chatClient || permissionBusy) return false;
+    if (!client || permissionBusy) return false;
     permissionBusy = true;
     permissionError = '';
     const owner = session?.user.id;
     try {
+      const { data: registered, error: configError } = await client.rpc('fintrack_mcp_client_id');
+      if (owner !== session?.user.id) return false;
+      if (configError || (registered !== null && typeof registered !== 'string')) throw new Error();
+      chatClient = registered;
+      if (!chatClient) { connected = false; writes = false; return enabled === undefined; }
+      const { data: grants, error: grantError } = await client.auth.oauth.listGrants();
+      if (owner !== session?.user.id) return false;
+      if (grantError || !grants) throw new Error();
+      connected = grants.some(grant => grant.client.id === registered);
+      if (enabled === true && !connected) return false;
       const { data, error } = await client.rpc('fintrack_mcp_permissions', enabled === undefined ? {} : {enabled});
       if (owner !== session?.user.id) return false;
       if (error || typeof data !== 'boolean') throw new Error();
       writes = data;
       return true;
     } catch {
+      connected = null;
+      writes = null;
       permissionError = 'Could not verify ChatGPT permissions. Check the server configuration and try again.';
       return false;
     } finally { permissionBusy = false; }
   }
   $effect(() => {
     const owner = session?.user.id;
-    writes = null;
-    if (!owner || !chatClient || authorizationId) return;
-    const timer = setTimeout(() => void permissions(), 0);
-    return () => clearTimeout(timer);
+    chatClient = connected = writes = null;
+    if (!owner || authorizationId) return;
+    const refresh = () => { void permissions(); };
+    const timer = setTimeout(refresh, 0);
+    window.addEventListener('focus', refresh);
+    return () => { clearTimeout(timer); window.removeEventListener('focus', refresh); };
   });
   async function toggleAccess() {
-    if (writes === null) { await permissions(); return; }
+    if (writes === null || (!connected && !writes)) { await permissions(); return; }
     if (!writes && !confirm('Allow your linked ChatGPT client to post expenses and revise plans after review? Review the details before confirming each change in ChatGPT.')) return;
     await permissions(!writes);
   }
   async function revoke() {
     if (!client || !chatClient || !confirm('Revoke ChatGPT access to FinTrack?')) return;
+    const registered = chatClient;
     const disabled = await permissions(false);
-    const result = await client.auth.oauth.revokeGrant({clientId: chatClient});
-    alert(result.error || !disabled ? 'Could not confirm full revocation. Check your account and retry.' :
+    if (!disabled || chatClient !== registered) { alert('Could not disable changes. Check your account and retry.'); return; }
+    const result = await client.auth.oauth.revokeGrant({clientId: registered});
+    await permissions();
+    alert(result.error ? 'Could not confirm full revocation. Check your account and retry.' :
       'Access revoked. Existing access tokens may work until they expire.');
   }
 
@@ -132,7 +150,7 @@
     {#if authorizationId}
       <Consent {client} {session} {authorizationId} {logout} />
     {:else}
-      <App {store} email={session.user.email ?? ''} {logout} revoke={chatClient ? revoke : undefined}
+      <App {store} email={session.user.email ?? ''} {logout} {revoke} {connected}
         {writes} {permissionBusy} {permissionError} {toggleAccess} />
     {/if}
   {/key}

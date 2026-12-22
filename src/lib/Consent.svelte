@@ -21,7 +21,8 @@
       const { data } = await client.auth.oauth.getAuthorizationDetails(authorizationId);
       if (!data) throw new Error();
       if ('redirect_url' in data) { location.replace(callback(data.redirect_url)); return; }
-      if (!import.meta.env.VITE_CHATGPT_CLIENT_ID || data.client.id !== import.meta.env.VITE_CHATGPT_CLIENT_ID ||
+      const { data: registered, error: configError } = await client.rpc('fintrack_mcp_client_id');
+      if (configError || typeof registered !== 'string' || data.client.id !== registered ||
           data.user.id !== session.user.id || data.authorization_id !== authorizationId) throw new Error();
       callback(data.redirect_uri);
       details = data;
@@ -48,7 +49,7 @@
   <h1>Connect ChatGPT?</h1>
   {#if error}<p class="form-error" role="alert">{error}</p>
   {:else if details}
-    <p>{details.client.name} will have read access to your ledger, including transaction notes. If you enable changes under Backup &amp; data, it can also add expenses and revise allocation plans. Check that setting before linking. It cannot delete transactions.</p>
+    <p>{details.client.name} will have read access to your ledger, including transaction notes. If you enable changes under Backup &amp; data, it can also add expenses and revise allocation plans. After connecting, you can enable changes in FinTrack. It cannot delete transactions.</p>
     <p>Identity permissions requested — {details.scope}. You can revoke access under Backup &amp; data.</p>
     <div class="dialog-actions">
       <button class="secondary-button" disabled={busy} onclick={() => decide(false)}>Deny</button>

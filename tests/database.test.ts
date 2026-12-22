@@ -23,6 +23,8 @@ test('Postgres isolates users, rejects stale revisions and limits OAuth to reads
         select (auth.jwt()->>'sub')::uuid $$;`);
     await db.exec(await Bun.file('supabase/migrations/202612210001_fintrack.sql').text());
     await db.exec(await Bun.file('supabase/migrations/202612210002_chat_changes.sql').text());
+    await db.exec(await Bun.file('supabase/migrations/202612220003_chat_client_discovery.sql').text());
+    const discover = async () => (await db.query<{id:string|null}>('select public.fintrack_mcp_client_id() as id')).rows[0].id;
     await db.query('insert into fintrack_private.mcp_config(client_id,resource) values ($1,$2)', ['chat',resource]);
     const login = (sub: string, extra = {}) =>
       db.query("select set_config('request.jwt.claims',$1,false)", [JSON.stringify({ sub, aud: 'authenticated', ...extra })]);
@@ -31,10 +33,12 @@ test('Postgres isolates users, rejects stale revisions and limits OAuth to reads
     const save = (version: number) => db.query('select public.fintrack_save($1,$2)', [version,JSON.stringify(emptyLedger())]);
     await db.exec('set role anon');
     await expect(read()).rejects.toThrow();
+    await expect(discover()).rejects.toThrow();
     await db.exec('set role authenticated');
     await expect(db.query('select write_key_hash from fintrack_private.mcp_config')).rejects.toThrow();
     expect((await db.query('select client_id from fintrack_private.mcp_config')).rows).toEqual([{client_id:'chat'}]);
     await login(alice);
+    await expect(discover()).resolves.toBe('chat');
     await expect(read()).resolves.toEqual({ revision: 0, document: null });
     await save(0);
     await expect(save(0)).rejects.toThrow('Stale');
@@ -47,6 +51,7 @@ test('Postgres isolates users, rejects stale revisions and limits OAuth to reads
     await save(0);
     expect((await db.query('select revision from fintrack_private.ledgers')).rows).toEqual([{ revision: 1 }]);
     await login(alice, {client_id: 'other', aud: resource, fintrack_access: 'read'});
+    await expect(discover()).rejects.toThrow();
     await expect(read(resource)).rejects.toThrow();
     await expect(save(2)).rejects.toThrow();
     await db.exec('set role supabase_auth_admin');
@@ -54,6 +59,7 @@ test('Postgres isolates users, rejects stale revisions and limits OAuth to reads
       [JSON.stringify({claims:{sub:alice, aud:'authenticated', client_id:'chat'}})]);
     await db.exec('set role authenticated');
     await login(alice, hook.rows[0].token.claims);
+    await expect(discover()).rejects.toThrow();
     await expect(read(resource)).resolves.toEqual({ revision: 2, document: emptyLedger() });
     await expect(read('https://other.example/mcp')).rejects.toThrow();
     await expect(read()).rejects.toThrow();
