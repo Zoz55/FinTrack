@@ -2,6 +2,8 @@
 
 ## Current scope — 2026-12-21
 
+The owner requested email sign-up, optional SMTP credentials and production Vercel variables. Enable self-registration with Supabase email verification and isolated empty ledgers. Keep all SMTP credentials outside the client, with Supabase handling mail delivery. Preserve the existing account and ChatGPT configuration.
+
 Follow-up authorization includes adding individual expenses from text or receipt details and revising allocation plans via ChatGPT. The website controls write access separately for each account. Preview each change before confirming in ChatGPT. No image storage, arbitrary ledger replacement, transfers or deletion via MCP. The user also requested completing the hosted setup in Brave.
 
 The user's cloud database and ChatGPT request supersedes the offline-only constraints and the proposed Neon/outbox design below. Use Supabase Auth and Postgres, one revisioned schema-v9 JSONB snapshot per user to keep cross-collection links atomic. Compare revisions on every save. Require internet for sign-in and persistence. Keep the installable shell, keep sessions in memory, and only read old IndexedDB on explicit recovery. No automatic migration or financial data in caches. ChatGPT gets separately consented OAuth read access through bounded MCP tools on Vercel. Earlier phase descriptions and verification are historical.
