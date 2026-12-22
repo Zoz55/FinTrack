@@ -1,0 +1,11 @@
+# This separate config is only pushed by configure:smtp after credentials exist.
+project_id = "fintrack"
+
+[auth.email.smtp]
+enabled = true
+host = "env(SMTP_HOST)"
+port = "env(SMTP_PORT)"
+user = "env(SMTP_USER)"
+pass = "env(SMTP_PASSWORD)"
+admin_email = "env(SMTP_FROM)"
+sender_name = "env(SMTP_SENDER_NAME)"
