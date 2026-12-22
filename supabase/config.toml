@@ -1,0 +1,21 @@
+# Only declare the settings managed for this deployment.
+# Review 'supabase config diff --remote=<project-ref>' before pushing.
+project_id = "fintrack"
+
+[auth]
+site_url = "https://fin-track-seven-beta.vercel.app"
+enable_signup = true
+enable_anonymous_sign_ins = false
+
+[auth.email]
+enabled = true
+enable_confirmations = true
+
+[auth.oauth_server]
+enabled = true
+authorization_url_path = "/oauth/consent"
+allow_dynamic_registration = false
+
+[auth.hook.custom_access_token]
+enabled = true
+uri = "pg-functions://postgres/public/fintrack_token_hook"
