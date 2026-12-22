@@ -2,15 +2,44 @@
 
 ## Current installation
 
-The [production website](https://fin-track-seven-beta.vercel.app) uses the [Fintech project](https://supabase.com/dashboard/project/yrkfinkwgzvrhachjngz). Both SQL migrations are applied. Skip the migration commands for this project. The MCP URL is `https://fin-track-seven-beta.vercel.app/mcp`. The website and discovery routes passed public HTTP checks. Connecting the actual ChatGPT account requires the OAuth configuration in sections 2 and 3. Keep a backup on each original device before import.
+The [production website](https://fin-track-seven-beta.vercel.app) uses the [Fintech project](https://supabase.com/dashboard/project/yrkfinkwgzvrhachjngz). Both SQL migrations, [private sign-in and OAuth settings](supabase/config.toml), a confirmed user, the token hook, and the dedicated confidential client are configured. Skip provisioning for this project. The MCP URL is `https://fin-track-seven-beta.vercel.app/mcp`. The OAuth client ID is `12f05696-261b-4c1a-a9c1-55c59c9230e1`. The client secret was displayed once locally. If lost, regenerate it in Supabase and update the ChatGPT connection. Never use the server write key or a Supabase API key in the OAuth fields.
+
+The personal ChatGPT plugin **Fintech** is connected. In a new chat, type `@Fintech` and select it. The registered redirect is the exact callback shown in the owner's ChatGPT form. If recreating the plugin, use **User-Defined OAuth Client**, `client_secret_basic` and `openid`, and compare its new callback URL with the registered URI before authorizing. The server credential is already configured. Writes remain off per account until section 3 step 3. Back up old browser records before import.
+
+Saved plugin description
+
+> Analyze spending, cash flow, and investment returns in FinTrack. Add expenses from messages or receipts and revise budget plans after your review.
 
 Use a dedicated Supabase project and a stable Vercel HTTPS origin. The website talks to Supabase directly. Vercel hosts the PWA, consent path and two [web functions](https://vercel.com/docs/functions/runtimes/node-js). Hosting only `dist/` omits the MCP server. No OpenAI API key, database password or Supabase service key is needed by the app.
+
+## Email sign-up and SMTP
+
+Choose **Sign up** on the sign-in page, enter an email and matching passwords, then follow the confirmation link. Return to FinTrack and sign in. New users start with their own empty ledger. Confirming an address does not connect it to ChatGPT or enable writes. Existing users keep their original sign-in.
+
+[Supabase Auth sends the emails](https://supabase.com/docs/guides/auth/auth-smtp). The Fintech project was configured for Microsoft 365 SMTP on port 587 on 2026-12-22. Vercel production also has the six SMTP settings. Actual delivery remains unverified. To change providers, edit the ignored `.env.local` file. Never put the credentials in a `VITE_` variable. Only the placeholder example belongs in Git.
+
+| Variable | Setting |
+| --- | --- |
+| SMTP_HOST, SMTP_PORT | Defaults are `smtp.gmail.com` and `587`. Use the values from your provider. |
+| SMTP_USER | SMTP login, usually your complete email address |
+| SMTP_PASSWORD | Provider-issued SMTP credential, such as a Gmail app password |
+| SMTP_FROM | Optional verified sender address. Defaults to the login if it is an email address. |
+| SMTP_SENDER_NAME | FinTrack |
+
+From this linked workspace, with the Supabase and Vercel CLIs signed in, run the following commands.
+
+```sh
+bun run configure:smtp --check
+bun run configure:smtp
+```
+
+The check validates the settings and previews the Supabase configuration. It cannot verify delivery. The second command applies only [SMTP settings](scripts/smtp/supabase/config.toml) to the Supabase project identified by `VITE_SUPABASE_URL` and updates the six production Vercel variables for the linked project. The login, password and sender address use Vercel Secrets. Vercel alone cannot change Supabase mail delivery. If an update fails, correct the issue and rerun the command. Test a new sign-up using an inbox you control and check the Auth email rate limits before inviting others.
 
 ## 1. Set up the website
 
 1. Export a JSON backup from each browser or old domain that holds data before upgrading. Preserve the original files privately.
 2. In a dedicated [Supabase project](https://supabase.com/dashboard), run [migration 001](supabase/migrations/202612210001_fintrack.sql) and then [migration 002](supabase/migrations/202612210002_chat_changes.sql) once each in the SQL editor. Leave `fintrack_private` out of the Data API's exposed schemas. Keep `public` exposed for the ledger RPCs. Keep the default Supabase Auth issuer and use asymmetric JWT signing keys.
-3. Under Authentication, disable public sign-ups and anonymous sign-in for personal use. Create a confirmed email/password user under Users. Use the dashboard to manage access and recovery. Deleting this user cascades to their ledger, so export first.
+3. Under Authentication, enable email sign-ups and email confirmation, leave anonymous sign-in disabled, and set the Site URL to your production origin. See the SMTP instructions above. Deleting a user cascades to their ledger, so export first.
 4. Copy the project URL and **publishable** key from Connect into the first two settings below. For local development use an ignored `.env.local` based on [.env.example](.env.example). Restart Vite after edits. Sign in with the user from step 3.
 5. Import the repository root into Vercel using `vercel.json`. Set the same variables in the production environment, then build. Use a separate Supabase project for untrusted previews. Never put a secret or service-role key in a VITE variable. The app caches the shell and bundles only. A new page load requires sign-in.
 
