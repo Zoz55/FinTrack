@@ -5,6 +5,7 @@
   import App from './App.svelte';
   import Consent from './lib/Consent.svelte';
   import { CloudLedger, readLegacyLedger, downloadBackup } from './lib/storage';
+  import { confirmationNotice, requestConfirmation } from './lib/registration';
 
   async function rescue() {
     try { downloadBackup(await readLegacyLedger()); }
@@ -60,6 +61,17 @@
   let session = $state.raw<Session | null>(null);
   let email = $state('');
   let password = $state('');
+  let repeat = $state('');
+  let mode = $state<'login' | 'signup' | 'confirm'>('login');
+  const confirmation = confirmationNotice(location.hash);
+  if (confirmation) history.replaceState(null, '', location.pathname + location.search);
+  let notice = $state(confirmation);
+  let retryIn = $state(0);
+  $effect(() => {
+    if (retryIn < 1) return;
+    const timer = setTimeout(() => retryIn--, 1000);
+    return () => clearTimeout(timer);
+  });
   let error = $state('');
   let busy = $state(false);
   let updateReady = $state(false);
@@ -69,15 +81,33 @@
     const listener = client?.auth.onAuthStateChange((_event, value) => { session = value; });
     return () => listener?.data.subscription.unsubscribe();
   });
-  async function login(event: SubmitEvent) {
+  function switchTo(next: typeof mode) {
+    mode = next;
+    password = repeat = error = notice = '';
+  }
+  async function submit(event: SubmitEvent) {
     event.preventDefault();
-    if (!client || busy) return;
-    error = ''; busy = true;
+    if (!client || busy || (mode === 'confirm' && retryIn)) return;
+    error = notice = ''; busy = true;
     try {
+      if (mode !== 'login') {
+        const resend = mode === 'confirm';
+        error = await requestConfirmation(client.auth, resend ? {email} : {email, password, repeat});
+        if (!error) {
+          switchTo('confirm');
+          retryIn = 60;
+          if (resend) notice = 'Another confirmation was requested. Use the latest email.';
+        }
+        return;
+      }
       const result = await client.auth.signInWithPassword({ email: email.trim(), password });
-      if (result.error) error = 'Sign-in failed. Check your email, password and connection.';
+      if (result.error?.code === 'email_not_confirmed') switchTo('confirm');
+      else if (result.error) error = 'Sign-in failed. Check your email, password and connection.';
     } catch { error = 'Could not reach Supabase. Try again when connected.'; }
-    finally { password = ''; busy = false; }
+    finally {
+      if (mode !== 'signup') password = repeat = '';
+      busy = false;
+    }
   }
   async function logout() {
     session = null;
@@ -106,17 +136,46 @@
     <section class="panel backup-card">
       <div class="brand"><span class="brand-mark">f<span>↗</span></span>fintrack<span class="brand-dot">.</span></div>
       {#if client}
-        <h1>Sign in to FinTrack</h1>
-        <p>{authorizationId ? 'Continue to review the ChatGPT request.' : 'Open your Supabase ledger.'} Sign in again after reloading or closing this page.</p>
-        <form onsubmit={login}>
-          <label class="form-label">Email<input type="email" required autocomplete="username" bind:value={email} /></label>
-          <label class="form-label">Password<input type="password" required autocomplete="current-password" bind:value={password} /></label>
+        <h1>{mode === 'login' ? 'Sign in to FinTrack' : mode === 'signup' ? 'Create your account' : 'Check your email'}</h1>
+        {#if mode === 'confirm'}
+          <p role="status">If <strong>{email.trim()}</strong> needs confirmation, open the link in your inbox or spam folder. Then return here to sign in.</p>
+        {:else if mode === 'signup'}
+          <p>Start with a private, empty ledger. We’ll email you a link to confirm your address.</p>
+        {:else}
+          <p>{authorizationId ? 'Sign in to review the ChatGPT request.' : 'Access your private ledger across devices. Sign in again after reloading or closing this page.'}</p>
+        {/if}
+        {#if notice}<p class="notice" role="status">{notice}</p>{/if}
+        <form onsubmit={submit}>
+          {#if mode !== 'confirm'}
+            <label class="form-label">Email<input type="email" disabled={busy} required autocomplete="username" bind:value={email} /></label>
+            <label class="form-label">Password
+              {#if mode === 'signup'}<span>At least 12 characters</span>{/if}
+              <input type="password" disabled={busy} required minlength={mode === 'signup' ? 12 : 1}
+                autocomplete={mode === 'signup' ? 'new-password' : 'current-password'} bind:value={password} />
+            </label>
+            {#if mode === 'signup'}
+              <label class="form-label">Confirm password<input type="password" disabled={busy} required autocomplete="new-password" bind:value={repeat} /></label>
+            {/if}
+          {/if}
           {#if error}<p class="form-error" role="alert">{error}</p>{/if}
-          <button class="primary-button full-width" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+          {#if mode === 'confirm'}
+            <button type="button" class="primary-button full-width" disabled={busy} onclick={() => switchTo('login')}>Return to sign in</button>
+            <button class="text-button full-width" disabled={busy || retryIn > 0}>{busy ? 'Sending…' : retryIn ? `Resend in ${retryIn}s` : 'Resend confirmation email'}</button>
+          {:else}
+            <button class="primary-button full-width" disabled={busy}>{mode === 'signup' ? (busy ? 'Creating account…' : 'Create account') : (busy ? 'Signing in…' : 'Sign in')}</button>
+          {/if}
         </form>
-        {#if !authorizationId}
-          <p>Moving from the offline app? You can download your old records from this browser before signing in. To import them, sign in and open Backup &amp; data.</p>
-          <button class="text-button" disabled={busy} onclick={rescue}>Download old browser records</button>
+        {#if mode !== 'confirm'}
+          <p class="switch">{mode === 'login' ? 'New to FinTrack?' : 'Already have an account?'}
+            <button class="text-button" disabled={busy} onclick={() => switchTo(mode === 'login' ? 'signup' : 'login')}>{mode === 'login' ? 'Sign up' : 'Sign in'}</button>
+          </p>
+        {/if}
+        {#if !authorizationId && mode === 'login'}
+          <details>
+            <summary>Moving from the offline app?</summary>
+            <p>Download your old records here. After signing in, import them under Backup &amp; data.</p>
+            <button class="text-button" disabled={busy} onclick={rescue}>Download old browser records</button>
+          </details>
         {/if}
       {:else}
         <h1>Connect Supabase</h1>
@@ -132,6 +191,12 @@
   .gateway { min-height: 100dvh; margin: 0; display: grid; place-items: center; padding: 20px; }
   .gateway section { width: min(100%, 420px); border-top: 3px solid var(--burgundy); }
   .gateway h1 { font-size: 26px; margin: 32px 0 10px; }
-  .gateway p { line-height: 1.6; margin: 12px 0; }
-  .gateway button { margin: 22px 0 12px; }
+  .gateway p { line-height: 1.6; margin: 12px 0; overflow-wrap: anywhere; }
+  .gateway .full-width { justify-content: center; min-height: 44px; font-size: 14px; }
+  .gateway .text-button { min-height: 44px; font-size: 13px; }
+  .gateway .switch { text-align: center; margin: 6px 0 0; }
+  .gateway details { margin-top: 12px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; }
+  .gateway summary { cursor: pointer; padding-top: 18px; }
+  .gateway .notice { background: var(--gold-wash); border-radius: 8px; padding: 12px; }
+  .gateway section { min-width: 0; }
 </style>
