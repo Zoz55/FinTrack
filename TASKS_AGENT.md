@@ -1,5 +1,9 @@
 # Agent task checklist
 
+## Account entry points — 2026-12-22
+
+- [x] 01 — Added equal-sized Sign in and Sign up controls above the email field, a signed-in header link that opens a separate tab, and a /signup rewrite. Bun production build passed with zero diagnostics. Vercel marked dpl_B2d8yCN5VfteMYEu3z6CUaXtcsBp ready and aliased it to fin-track-seven-beta.vercel.app. Used a build-only deployment and restored the usual release command for future deployments. Automated, browser and email tests deferred at the owner's request.
+
 ## Verified registration and email delivery — 2026-12-21
 
 - [x] 01 — Sign-up, confirmation link feedback, resend and sign-in implemented. Three SDK tests passed with 23 assertions, Svelte and TypeScript passed, and the Supabase CLI validated the config. Only auth.enable_signup differed from the deployed declared settings.
