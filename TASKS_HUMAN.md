@@ -4,10 +4,14 @@ Only tasks delegated to the human appear here. These are acceptance checks and f
 
 ## Supabase and ChatGPT acceptance
 
+- [x] Provided Microsoft 365 SMTP settings in the ignored .env.local file.
+- [ ] When ready, confirm delivery to an inbox you control and verify a new account opens its own empty ledger. The initial direct SMTP attempt timed out. Further tests deferred at the owner's request.
+
 - [x] The owner created the Fayez / Fintech project and authorized the existing fin-track Vercel project. Production HTTP checks passed on 2026-12-21.
-- [ ] Create or confirm your private sign-in and OAuth client in the account dashboards. Review the redirect URI and consent screen in [DEPLOYMENT.md](DEPLOYMENT.md).
+- [x] Created a confirmed private account and registered the confidential OAuth client. Supabase verified both on 2026-12-21.
+- [x] Completed the personal ChatGPT OAuth connection on 2026-12-21. The Fintech plugin card and an active Supabase grant and session were verified.
 - [ ] Save an original backup, check the destination email and incoming amounts, and approve the import of your own records. Verify the totals on a second device.
-- [ ] Link FinTrack in ChatGPT. Compare a month with the app, check transaction note visibility and verify revocation. Confirm the reporting time zone matches your devices.
+- [ ] In a new chat select @Fintech. Compare a month with the app, check transaction note visibility and verify revocation. Confirm the reporting time zone matches your devices.
 - [ ] If you want writes, enable changes in Backup & data, review a real receipt preview and confirm the total, time, category and account before posting. Review an allocation change and verify a second confirmation cannot post the same change twice.
 
 ## Phase 1 device acceptance
