@@ -31,7 +31,8 @@ const files = readdirSync('dist/assets').filter(name => /\.(js|css)$/.test(name)
 for (const file of files) {
   const bundle = readFileSync(join('dist/assets',file),'utf8');
   // The Supabase client itself contains the literal "sb_secret_" prefix.
-  assert(!/sb_secret_[A-Za-z0-9_-]{16,}/.test(bundle) && (!process.env.FINTRACK_WRITE_KEY || !bundle.includes(process.env.FINTRACK_WRITE_KEY)),
+  const secrets = [process.env.FINTRACK_WRITE_KEY, process.env.SMTP_PASSWORD];
+  assert(!/sb_secret_[A-Za-z0-9_-]{16,}/.test(bundle) && !secrets.some(secret => secret && secret !== 'NOT_CONFIGURED' && bundle.includes(secret)),
     'Server credentials must stay out of browser bundles.');
 }
 assert(files.some(name => name.startsWith('echarts-')) && files.some(name => name.startsWith('chart-renderer-')), 'Missing local chart bundles.');
