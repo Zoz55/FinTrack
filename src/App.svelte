@@ -186,7 +186,16 @@
   </aside>
 
   <main>
-    <header class="topbar"><span class="breadcrumb">Your workspace <span>/</span> <strong>{page === 'backup' ? 'Backup & data' : page === 'trends' ? 'Trends' : page === 'investments' ? 'Investments' : page === 'planning' ? 'Wishlist' : page === 'finance' ? 'Plan & accounts' : page === 'monthly' ? 'Monthly spending' : page === 'activity' ? 'Activity' : 'Overview'}</strong></span><span class="connection"><span class="status-dot" class:disconnected={!online}></span>{online ? 'Supabase' : 'Offline'}<button class="text-button" disabled={busy} onclick={logout}>Sign out</button></span></header>
+    <header class="topbar">
+      <span class="breadcrumb"><span class="workspace-prefix">Your workspace</span><span class="workspace-prefix">/</span>
+        <strong>{page === 'backup' ? 'Backup & data' : page === 'trends' ? 'Trends' : page === 'investments' ? 'Investments' : page === 'planning' ? 'Wishlist' : page === 'finance' ? 'Plan & accounts' : page === 'monthly' ? 'Monthly spending' : page === 'activity' ? 'Activity' : 'Overview'}</strong>
+      </span>
+      <span class="connection">
+        <span class="status-dot" class:disconnected={!online}></span>{online ? 'Supabase' : 'Offline'}
+        <a class="signup-link" href="/signup" target="_blank" rel="noopener noreferrer" aria-label="Sign up for a separate account in a new tab">Sign up</a>
+        <button class="text-button" disabled={busy} onclick={logout}>Sign out</button>
+      </span>
+    </header>
     <div class="main-content">
       {#if error}<div class="alert" role="alert"><span>{error}</span><button class="icon-button" aria-label="Dismiss error" onclick={() => error = ''}><Icon name="close" size={18} /></button></div>{/if}
       {#if !online || stale}<div class="update-banner">{!online ? 'Offline. Changes cannot be saved until you reconnect.' : 'Another tab saved changes. Reload before editing.'}</div>{/if}
