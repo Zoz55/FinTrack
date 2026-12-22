@@ -1,15 +1,33 @@
 # Agent task checklist
 
+## Verified registration and email delivery — 2026-12-21
+
+- [x] 01 — Sign-up, confirmation link feedback, resend and sign-in implemented. Three SDK tests passed with 23 assertions, Svelte and TypeScript passed, and the Supabase CLI validated the config. Only auth.enable_signup differed from the deployed declared settings.
+- [x] 02 — Added six SMTP variables to .env.local, .env.example and Vercel production. Vercel confirmed Secret for the login, password and from address. Tests passed 10 assertions, CLI validation and remote preview passed with synthetic credentials. Empty credentials correctly stopped before any changes. Svelte and TypeScript clean.
+- [x] 03 — bun run release passed 91 tests / 2,470 assertions and zero diagnostics. Supabase enabled sign-up with email confirmation required. Production dpl_DbHvueai9VgUREGxu7mYovGECjLF served sign-in, sign-up and resend code with the expected project and OAuth client ID. MCP listed eight tools and rejected anonymous calls with 401. Real email delivery remains pending SMTP credentials. See TASKS_HUMAN.md.
+
+- [x] 04 — On 2026-12-22, bun run configure:smtp completed with exit code 0. Supabase accepted the Microsoft 365 SMTP configuration for Fintech, and Vercel reported success for all six fin-track production variables. The earlier direct mail attempt timed out. Delivery and sign-up acceptance remain unverified and are deferred at the owner's request.
+
 ## ChatGPT spending, receipts and plan changes — 2026-12-21
 
 - [x] 01 — Added website-only permissions and one pending action per account in migration 002. PGlite ran both migrations and 30 assertions including cross-session, altered, stale and repeated commits.
 - [x] 02 — Added get_plan, preview_spending, preview_plan_change and confirm_change plus website permissions. bun test tests/mcp.test.ts passed 73 assertions and bun run check passed.
 - [x] 03 — 86 tests / 2,437 assertions, Svelte and TypeScript clean. Receipt reconciliation, duplicate prevention, dated plan previews and single-use confirmation tested. Release verifies no write key in the browser bundle. See DEPLOYMENT.md for activation.
-- [ ] 04 — Configure and verify hosted Supabase, Vercel and ChatGPT integration where authorized access is available.
+- [x] 04 — Configure and verify hosted Supabase, Vercel and ChatGPT integration where authorized access is available. The owner’s actual ChatGPT authorization and import are separate acceptance checks in TASKS_HUMAN.md.
 
 Hosted verification: applied both migrations to Fayez / Fintech as one SQL transaction on 2026-12-21. Five public functions present. The Supabase REST gateway rejected anonymous ledger and permission reads with HTTP 401 / 42501. Vercel project fin-track linked. The first candidate failed on TypeScript import extensions. The corrected staged deployment returned the expected protected resource metadata and eight MCP tools. The Vercel CLI created an automation credential for staged checks and it was revoked and checked afterward.
 
 Production deployment dpl_BAyrsxPRm24qypK7zhVRxkx7QyBG is live at https://fin-track-seven-beta.vercel.app. Anonymous HTTP verification on the public domain returned 200 for the website, consent route, no-store service worker, MCP metadata and tools/list. The browser bundle contained the expected project URL and sign-in screen, without the write secret. Calling get_plan without credentials returned HTTP 401 with the expected Bearer challenge. Supabase OAuth server, token hook and client registration, signed-in app operation, data migration and real ChatGPT acceptance are still pending.
+
+### Hosted activation follow-up — 2026-12-21
+
+- Validated supabase/config.toml, reviewed the diff and applied Auth settings on Fintech. Follow-up diff had zero updates. Public sign-up and dynamic registration are disabled. One confirmed account, one confidential OAuth client and one matching MCP configuration. Client secret shown only in a local terminal. No write opt-ins or ChatGPT grants at last check.
+- The initial private setup window created the owner's account but the PowerShell read returned HTTP 403. A separate registration step handled the empty client list. Disposable accounts using the app's Supabase SDK verified sign-in, read revision 0, disabled write permissions, save of an empty ledger and reload at revision 1. Both test accounts were removed. No personal ledger was imported or modified by the tests.
+- Production dpl_AMxrnABDeZb9Lagt8vLYMUfGHeJL on https://fin-track-seven-beta.vercel.app has the registered client ID. Local bun run release passed 86 tests / 2,437 assertions, zero diagnostics and production artifact checks. Public HTTP checks passed for the configured bundle, consent page, worker, resource metadata, eight tools and HTTP 401 on an anonymous tool call. OAuth authorization with PKCE redirected to /oauth/consent. Supabase returned the correct client, user, authorization ID and registered callback to the disposable account. No consent was granted during testing. The ChatGPT-specific redirect and actual token exchange still need owner acceptance.
+
+- Follow-up in Brave confirmed ChatGPT discovered the correct authorization, token, resource and OpenID endpoints. Filled the custom MCP server URL, public client ID and description. Replaced the initial callback with the exact connection-specific URL and verified a new PKCE authorization redirected to the production consent page.
+
+- Owner completed the ChatGPT flow. Verified the saved Fintech personal plugin and its description in Brave, and confirmed one active OAuth grant and one linked session for the registered client in Supabase. Zero write opt-ins at that check. Did not send a message on the user's behalf, access their financial records, or post a live expense.
 
 ## Supabase and read-only ChatGPT MCP — authorized 2026-12-21
 
