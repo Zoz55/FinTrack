@@ -1,5 +1,13 @@
 # Agent task checklist
 
+## Connection guide — 2026-12-24
+
+- [x] Added a four-step dialog with ChatGPT field examples, two sample FinTrack screenshots and copy controls. Verified all steps, navigation, image loading, Escape, focus return and clipboard actions in isolated Chromium at 320×568, 390×844, 740×365 and 1280×830 with simulated accounts. Release passed 95 tests, 2,532 assertions and zero diagnostics. Production dpl_6mAikNR8cgsjguW3MFoFqCoBCYPj served the guide and both verified PNGs.
+
+## Per-account ChatGPT connections — 2026-12-24
+
+- [x] Paired individual registrations with active grants in migration 005, retained the existing client, and added setup and access controls. Local release passed 95 tests / 2,532 assertions, zero diagnostics and the production build. The migration passed a rollback check on hosted Supabase before application. DCR is advertised. Production dpl_2GghBoLZXuawYyuU1wXcYT2T215J served the new consent screen and listed nine tools. Anonymous calls returned 401 and the existing connector completed get_plan. Second-account ChatGPT consent remains an owner acceptance check.
+
 ## Keep sign-in on refresh — 2026-12-22
 
 - [x] Preserve Supabase auth state for the current browser tab using session storage; keep financial data in memory, restore the session before showing login, and clear the session on explicit sign-out. Cloud clone of e760009: 93 tests passed, including synthetic SDK session restoration; Svelte/TypeScript clean, production PWA build and release verification passed. Not deployed.

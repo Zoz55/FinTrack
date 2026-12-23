@@ -6,6 +6,9 @@ test('Postgres isolates users, rejects stale revisions and limits OAuth to reads
   const db = new PGlite();
   const alice = '00000000-0000-4000-a000-000000000001';
   const bob = '00000000-0000-4000-a000-000000000002';
+  const chat = '11111111-0000-4000-a000-000000000001';
+  const second = '11111111-0000-4000-a000-000000000002';
+  const invalid = '11111111-0000-4000-a000-000000000003';
   const resource = 'https://example.org/mcp';
   try {
     // Emulate the Supabase gateway's verified claims and built-in roles.
@@ -26,7 +29,17 @@ test('Postgres isolates users, rejects stale revisions and limits OAuth to reads
     await db.exec(await Bun.file('supabase/migrations/202612220003_chat_client_discovery.sql').text());
     await db.exec(await Bun.file('supabase/migrations/202612220004_mcp_expense_edit.sql').text());
     const discover = async () => (await db.query<{id:string|null}>('select public.fintrack_mcp_client_id() as id')).rows[0].id;
-    await db.query('insert into fintrack_private.mcp_config(client_id,resource) values ($1,$2)', ['chat',resource]);
+    await db.query('insert into fintrack_private.mcp_config(client_id,resource) values ($1,$2)', [chat,resource]);
+    await db.exec(`create table auth.oauth_clients(id uuid primary key, registration_type text, redirect_uris text, deleted_at timestamptz);
+      create table auth.oauth_consents(id uuid default gen_random_uuid() primary key, user_id uuid, client_id uuid, revoked_at timestamptz);
+      create table auth.oauth_authorizations(authorization_id text, user_id uuid, client_id uuid, status text);
+      insert into auth.oauth_clients values
+        ('${chat}','manual','https://chatgpt.com/connector/oauth/original',null),
+        ('${second}','dynamic','https://chatgpt.com/connector/oauth/other_B-1',null),
+        ('${invalid}','dynamic','https://chatgpt.com/connector/oauth/x,https://example.org',null);
+      insert into auth.oauth_consents(user_id,client_id) values ('${alice}','${chat}');
+`);
+    await db.exec(await Bun.file('supabase/migrations/202612240005_account_connections.sql').text());
     const login = (sub: string, extra = {}) =>
       db.query("select set_config('request.jwt.claims',$1,false)", [JSON.stringify({ sub, aud: 'authenticated', ...extra })]);
     const read = async (aud: string | null = null) =>
@@ -37,9 +50,9 @@ test('Postgres isolates users, rejects stale revisions and limits OAuth to reads
     await expect(discover()).rejects.toThrow();
     await db.exec('set role authenticated');
     await expect(db.query('select write_key_hash from fintrack_private.mcp_config')).rejects.toThrow();
-    expect((await db.query('select client_id from fintrack_private.mcp_config')).rows).toEqual([{client_id:'chat'}]);
+    expect((await db.query('select client_id from fintrack_private.mcp_config')).rows).toEqual([{client_id:chat}]);
     await login(alice);
-    await expect(discover()).resolves.toBe('chat');
+    await expect(discover()).resolves.toBe(chat);
     await expect(read()).resolves.toEqual({ revision: 0, document: null });
     await save(0);
     await expect(save(0)).rejects.toThrow('Stale');
@@ -57,7 +70,7 @@ test('Postgres isolates users, rejects stale revisions and limits OAuth to reads
     await expect(save(2)).rejects.toThrow();
     await db.exec('set role supabase_auth_admin');
     const hook = await db.query<{token: {claims: object}}>('select public.fintrack_token_hook($1) as token',
-      [JSON.stringify({claims:{sub:alice, aud:'authenticated', client_id:'chat'}})]);
+      [JSON.stringify({claims:{sub:alice, aud:'authenticated', client_id:chat}})]);
     await db.exec('set role authenticated');
     await login(alice, hook.rows[0].token.claims);
     await expect(discover()).rejects.toThrow();
@@ -124,5 +137,57 @@ test('Postgres isolates users, rejects stale revisions and limits OAuth to reads
     await permissions(false);
     await login(alice,claims);
     await expect(change(expense,null,'test',5)).rejects.toThrow();
+    const pair = async (id: string|null) => (await db.query<{id:string}>(
+      "select public.fintrack_connect_chatgpt('approved-request',$1) as id",[id])).rows[0].id;
+    await expect(pair(second)).rejects.toThrow();
+    await login(bob);
+    expect(await discover()).toBeNull();
+    await expect(pair(second)).rejects.toThrow();
+    await expect(permissions(true)).rejects.toThrow();
+    await db.exec(`reset role;
+      insert into auth.oauth_consents(user_id,client_id) values
+        ('${bob}','${invalid}'),('${bob}','${second}'),('${bob}','${chat}'),('${alice}','${second}');
+      insert into auth.oauth_authorizations values ('approved-request','${bob}','${second}','approved');
+      set role authenticated;`);
+    await expect(pair(invalid)).rejects.toThrow();
+    await expect(pair(chat)).rejects.toThrow();
+    expect(await pair(null)).toBe(second);
+    expect(await pair(second)).toBe(second);
+    expect(await discover()).toBe(second);
+    await login(alice);
+    await expect(pair(second)).rejects.toThrow();
+    expect(await discover()).toBe(chat);
+    await db.exec('set role supabase_auth_admin');
+    const issue = async (sub:string, client_id:string) => (await db.query<{token:{claims:object}}>(
+      'select public.fintrack_token_hook($1) as token', [JSON.stringify({claims:{sub,aud:'authenticated',client_id}})])).rows[0].token.claims;
+    await expect(issue(alice,second)).rejects.toThrow();
+    await expect(issue(bob,chat)).rejects.toThrow();
+    const bobClaims = {...await issue(bob,second),session_id:'bob-session'};
+    await db.exec('set role authenticated');
+    await login(bob,{...claims,sub:bob});
+    await expect(read(resource)).rejects.toThrow();
+    await login(bob,bobClaims);
+    expect(await read(resource)).toEqual({revision:1,document:emptyLedger()});
+    await expect(change(expense,null,'test',1)).rejects.toThrow();
+    await expect(pair(second)).rejects.toThrow();
+    await login(bob);
+    await permissions(true);
+    await login(bob,bobClaims);
+    const bobTicket = await change(expense,null,'test',1);
+    expect((await change(null,bobTicket.confirmationId,'test',1)).savedId).toBe('one');
+    const pending = await change({...expense,id:'two'},null,'test',2);
+    await db.exec(`reset role; update auth.oauth_consents set revoked_at=now() where user_id='${bob}' and client_id='${second}'; set role authenticated;`);
+    await expect(read(resource)).rejects.toThrow();
+    await expect(change(null,pending.confirmationId,'test',2)).rejects.toThrow();
+    expect((await db.query('select * from fintrack_private.ledgers')).rows).toHaveLength(0);
+    await login(alice,claims);
+    expect(await read(resource)).toEqual({revision:5,document:emptyLedger()});
+    await login(bob);
+    expect(await discover()).toBeNull();
+    await db.exec(`reset role; insert into auth.oauth_consents(user_id,client_id) values ('${bob}','${second}'); set role authenticated;`);
+    expect(await pair(second)).toBe(second);
+    await login(bob,bobClaims);
+    await expect(change(null,pending.confirmationId,'test',2)).rejects.toThrow();
+
   } finally { await db.close(); }
 }, 30000);

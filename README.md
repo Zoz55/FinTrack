@@ -32,6 +32,10 @@ Data saves to Supabase in integer EGP piastres. The Supabase sign-in session use
 
 Use **Backup & data** to export a versioned JSON file. Imports are validated before writing. Merge preserves existing entries with the same ID and adds new ones; replace explicitly replaces the complete ledger. Keep a backup before replacing. To move earlier data, use **Review old browser data** on the original browser and origin. The app leaves those records untouched and waits for confirmation before uploading.
 
+### Connect your own ChatGPT account
+
+Open **Backup & data → ChatGPT → How to connect** for a four-step walkthrough with screenshots. Copy the MCP URL from the first step. In your own ChatGPT account, add a new custom MCP server with OAuth and **Dynamic Client Registration (DCR)**. ChatGPT registers a new client automatically. Sign in to FinTrack and approve only the request you started. Check the email and callback before approving. Return to **Backup & data** to refresh access, enable reviewed changes or revoke access. Revoke an old connection before replacing it. Each account has its own authorization for the same nine tools.
+
 ### Plan & accounts
 
 The default allocation is 55% day-to-day life, 5% fun, 15% savings and 15% investment, leaving **10% unallocated**. In **Plan & accounts**, add, rename, edit or remove allocations and choose a percentage or fixed EGP amount for each. Percentage shares allow two decimal places and total no more than 100%. Custom allocations are spending buckets; the savings and investment targets remain linked to their accounts and can be restored after removal. Plans take effect by month and remain effective until the next dated plan. Each save adds an immutable revision; the latest revision for a given effective month wins. Editing a future month keeps earlier months unchanged. Editing the current/past effective month intentionally recalculates that month onward until the next dated plan; older versions remain visible in history. Removing a bucket never deletes its existing spending.

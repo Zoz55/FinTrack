@@ -29,11 +29,7 @@
       if (configError || (registered !== null && typeof registered !== 'string')) throw new Error();
       chatClient = registered;
       if (!chatClient) { connected = false; writes = false; return enabled === undefined; }
-      const { data: grants, error: grantError } = await client.auth.oauth.listGrants();
-      if (owner !== session?.user.id) return false;
-      if (grantError || !grants) throw new Error();
-      connected = grants.some(grant => grant.client.id === registered);
-      if (enabled === true && !connected) return false;
+      connected = true; // The database checks the live Supabase grant on every lookup.
       const { data, error } = await client.rpc('fintrack_mcp_permissions', enabled === undefined ? {} : {enabled});
       if (owner !== session?.user.id) return false;
       if (error || typeof data !== 'boolean') throw new Error();
@@ -66,9 +62,9 @@
     const disabled = await permissions(false);
     if (!disabled || chatClient !== registered) { alert('Could not disable changes. Check your account and retry.'); return; }
     const result = await client.auth.oauth.revokeGrant({clientId: registered});
-    await permissions();
-    alert(result.error ? 'Could not confirm full revocation. Check your account and retry.' :
-      'Access revoked. Existing access tokens may work until they expire.');
+    const refreshed = await permissions();
+    alert(result.error || !refreshed || connected ? 'Could not confirm full revocation. Check your account and retry.' :
+      'ChatGPT access revoked.');
   }
 
   const url = import.meta.env.VITE_SUPABASE_URL ?? '';
@@ -154,7 +150,7 @@
     {#if authorizationId}
       <Consent {client} {session} {authorizationId} {logout} />
     {:else}
-      <App {store} email={session.user.email ?? ''} {logout} {revoke} {connected}
+      <App {store} email={session.user.email ?? ''} {logout} {revoke} {chatClient} {connected}
         {writes} {permissionBusy} {permissionError} {toggleAccess} />
     {/if}
   {/key}

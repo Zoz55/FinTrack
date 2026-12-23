@@ -14,7 +14,7 @@ enable_confirmations = true
 [auth.oauth_server]
 enabled = true
 authorization_url_path = "/oauth/consent"
-allow_dynamic_registration = false
+allow_dynamic_registration = true
 
 [auth.hook.custom_access_token]
 enabled = true

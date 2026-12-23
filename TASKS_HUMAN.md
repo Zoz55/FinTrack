@@ -4,6 +4,8 @@ Only tasks delegated to the human appear here. These are acceptance checks and f
 
 ## Supabase and ChatGPT acceptance
 
+- [ ] In a second ChatGPT account, add a new custom MCP server with Dynamic Client Registration. Approve it using the matching FinTrack login and compare the read-only results with that account’s ledger.
+
 - [x] Provided Microsoft 365 SMTP settings in the ignored .env.local file.
 - [ ] When ready, confirm delivery to an inbox you control and verify a new account opens its own empty ledger. The initial direct SMTP attempt timed out. Further tests deferred at the owner's request.
 

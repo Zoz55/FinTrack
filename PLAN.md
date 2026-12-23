@@ -1,5 +1,13 @@
 # FinTrack implementation plan
 
+## Connection guide — 2026-12-24
+
+Add an in-app ChatGPT setup dialog with account-safe screenshots, setup examples and troubleshooting.
+
+## Independent ChatGPT connections — 2026-12-24
+
+Support one active ChatGPT registration per FinTrack account using Supabase Dynamic Client Registration and the same MCP tools. Preserve the existing approved connection. Check owner, active grant, callback, client and audience on the server. Each new connection starts read-only.
+
 ## Current scope — 2026-12-21
 
 The owner requested email sign-up, optional SMTP credentials and production Vercel variables. Enable self-registration with Supabase email verification and isolated empty ledgers. Keep all SMTP credentials outside the client, with Supabase handling mail delivery. Preserve the existing account and ChatGPT configuration.
