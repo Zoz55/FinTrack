@@ -1,3 +1,5 @@
+import { defaults, validateCategories, type SavedCategories } from './categories';
+
 export type EntryKind = 'income' | 'expense';
 export const accountIds = ['wallet', 'savings', 'investment'] as const;
 export type AccountId = typeof accountIds[number];
@@ -31,9 +33,9 @@ export interface Entry {
   account?: AccountId;
   bucket?: BudgetBucket;
 }
-export interface Ledger { schemaVersion: 9; currency: 'EGP'; entries: Entry[]; plans: AllocationPlan[]; transfers: Transfer[]; openings: OpeningBalance[]; expectedIncomes: ExpectedIncome[]; wishlist: Wish[]; investments: Investment[]; investmentEvents: InvestmentEvent[]; recurringExpenses: RecurringExpense[]; recurringPayments: RecurringPayment[] }
-export const emptyLedger = (): Ledger => ({ schemaVersion: 9, currency: 'EGP', entries: [], plans: [], transfers: [], openings: [], expectedIncomes: [], wishlist: [], investments: [], investmentEvents: [], recurringExpenses: [], recurringPayments: [] });
-export const defaultCategories = ['Food & drinks', 'Bills', 'Transport', 'Shopping', 'Fun', 'Health', 'Other'];
+export interface Ledger { schemaVersion: 9; savedCategories: SavedCategories; currency: 'EGP'; entries: Entry[]; plans: AllocationPlan[]; transfers: Transfer[]; openings: OpeningBalance[]; expectedIncomes: ExpectedIncome[]; wishlist: Wish[]; investments: Investment[]; investmentEvents: InvestmentEvent[]; recurringExpenses: RecurringExpense[]; recurringPayments: RecurringPayment[] }
+export const emptyLedger = (): Ledger => ({ schemaVersion: 9, savedCategories: { expense: [], income: [] }, currency: 'EGP', entries: [], plans: [], transfers: [], openings: [], expectedIncomes: [], wishlist: [], investments: [], investmentEvents: [], recurringExpenses: [], recurringPayments: [] });
+export const defaultCategories = defaults.expense;
 export function parseAmount(value: string): number {
   if (!/^\d{1,10}(\.\d{1,2})?$/.test(value.trim())) throw new Error('Enter a positive amount with up to 2 decimal places.');
   const [whole, fraction = ''] = value.trim().split('.');
@@ -83,7 +85,12 @@ export function mergeLedgers(current: Ledger, backup: Ledger): Ledger {
     const imported = importedBalances.get(schedule.id);
     return imported === undefined ? schedule : { ...schedule, remainingMinor: schedule.remainingMinor! - imported, updatedAt: new Date().toISOString() };
   });
-  return validateLedger({ ...current, entries: merge(current.entries, backup.entries),
+  return validateLedger({ ...current,
+    savedCategories: {
+      expense: [...current.savedCategories.expense, ...backup.savedCategories.expense],
+      income: [...current.savedCategories.income, ...backup.savedCategories.income]
+    },
+    entries: merge(current.entries, backup.entries),
     plans: merge(current.plans, backup.plans), transfers: merge(current.transfers, backup.transfers),
     openings: [...current.openings, ...backup.openings.filter(e => !accounts.has(e.account) && !openingIds.has(e.id))],
     expectedIncomes: [...current.expectedIncomes, ...backup.expectedIncomes.filter(e => !expectedMonths.has(e.month) && !expectedIds.has(e.id))],
@@ -229,7 +236,7 @@ export function validateLedger(raw: unknown, paymentMonth = monthKey): Ledger {
   const recordCount = entries.length + transfers.length + openings.length + plans.length + plans.reduce((sum, plan) => sum + plan.allocations.length, 0) + expectedIncomes.length + wishlist.length + investments.length + investmentEvents.length + recurringExpenses.length + recurringPayments.length;
   const aggregate = amounts.reduce((s, e) => s + BigInt(e.amountMinor), 0n) + wishlist.reduce((s, e) => s + BigInt(e.priceMinor), 0n) + investments.reduce((s, e) => s + BigInt(e.valuation?.amountMinor ?? 0), 0n) + plans.reduce((sum, plan) => sum + plan.allocations.reduce((total, allocation) => total + BigInt(allocation.amountMinor ?? 0), 0n), 0n) + recurringExpenses.reduce((sum, expense) => sum + BigInt(Math.abs(expense.remainingMinor ?? 0)), 0n);
   if (recordCount > 100_000 || aggregate > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error('Backup exceeds supported limits.');
-  return { schemaVersion: 9, currency: 'EGP', entries, transfers, openings, plans, expectedIncomes, wishlist, investments, investmentEvents, recurringExpenses, recurringPayments };
+  return { schemaVersion: 9, savedCategories: validateCategories(data.savedCategories), currency: 'EGP', entries, transfers, openings, plans, expectedIncomes, wishlist, investments, investmentEvents, recurringExpenses, recurringPayments };
 }
 
 export const isMonth = (v: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(v) && Number(v.slice(0, 4)) >= 1900 && Number(v.slice(0, 4)) <= 9999;

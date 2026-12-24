@@ -1,5 +1,9 @@
 # FinTrack implementation plan
 
+## Reusable categories
+
+Use a dropdown with built-in, saved and previously used names. Save new categories independently in the current account’s ledger. Share expense names with monthly payments and keep income types separate.
+
 ## Connection guide — 2026-12-24
 
 Add an in-app ChatGPT setup dialog with account-safe screenshots, setup examples and troubleshooting.

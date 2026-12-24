@@ -1,5 +1,9 @@
 # Agent task checklist
 
+## Reusable categories
+
+- [x] Added a shared category picker and separate income types. Validated saved lists across backup and merge. Local release passed 99 tests and 2,554 assertions with zero diagnostics. Browser checks at 320, 390 and 1280 px covered immediate save, duplicate handling, refresh, reuse across monthly spending, failure recovery and transaction submission using simulated cloud data. Verified the live picker bundle on dpl_HAQ8syueAEQgT6RMRmjZYWBEhCDV.
+
 ## Connection guide — 2026-12-24
 
 - [x] Added a four-step dialog with ChatGPT field examples, two sample FinTrack screenshots and copy controls. Verified all steps, navigation, image loading, Escape, focus return and clipboard actions in isolated Chromium at 320×568, 390×844, 740×365 and 1280×830 with simulated accounts. Release passed 95 tests, 2,532 assertions and zero diagnostics. Production dpl_6mAikNR8cgsjguW3MFoFqCoBCYPj served the guide and both verified PNGs.

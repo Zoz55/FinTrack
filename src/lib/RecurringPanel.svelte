@@ -1,7 +1,8 @@
 <script lang="ts">
   import { fade } from 'svelte/transition';
+  import CategoryPicker from './CategoryPicker.svelte';
   import Icon from './Icon.svelte';
-  import { accountIds, accountLabels, bucketLabelForMonth, defaultCategories, isMonth, localDateTime, monthKey, parseAmount, parseNonNegativeAmount, spendingBucketsForMonth, type AccountId, type Entry, type Ledger, type RecurringExpense } from './finance';
+  import { accountIds, accountLabels, bucketLabelForMonth, isMonth, localDateTime, monthKey, parseAmount, parseNonNegativeAmount, spendingBucketsForMonth, type AccountId, type Entry, type Ledger, type RecurringExpense } from './finance';
   import { deleteRecurringExpense, recordRecurringPayment, recurringForMonth, saveRecurringExpense, undoRecurringPayment } from './recurring';
 
   let { ledger, month, busy, disabled, commit, getError, onedit }: {
@@ -18,7 +19,6 @@
   const salaryRecorded = $derived(ledger.entries.some(entry => entry.kind === 'income' && entry.category.toLowerCase() === 'salary' && monthKey(entry.occurredAt) === month));
   let filter = $state<'all' | 'pending' | 'paid'>('all');
   const visible = $derived(rows.filter(row => filter === 'all' || (filter === 'paid' ? Boolean(row.payment) : !row.payment)));
-  const categories = $derived([...new Set([...defaultCategories, ...ledger.entries.filter(entry => entry.kind === 'expense').map(entry => entry.category), ...ledger.recurringExpenses.map(schedule => schedule.category)])]);
 
   let form = $state<'schedule' | 'payment' | null>(null);
   let editing = $state<RecurringExpense | null>(null);
@@ -119,7 +119,7 @@
         <label class="form-label">{form === 'payment' ? 'Spending description' : 'Payment name'}<input bind:value={name} maxlength="120" placeholder="e.g. Rent" required /></label>
         <label class="form-label">Amount (EGP)<input inputmode="decimal" bind:value={amount} maxlength="13" placeholder="0.00" required /></label>
         {#if form === 'schedule'}<label class="form-label">Remaining amount (EGP, optional)<input inputmode="decimal" bind:value={remaining} oninput={() => remainingEdited = true} maxlength="13" placeholder="Not tracked" /></label>{/if}
-        <label class="form-label">Category<input list="monthly-categories" bind:value={category} maxlength="60" required /><datalist id="monthly-categories">{#each categories as item}<option value={item}></option>{/each}</datalist></label>
+        <CategoryPicker {ledger} kind="expense" bind:value={category} {commit} {getError} />
         <label class="form-label">Account<select bind:value={account}>{#each accountIds as id}<option value={id}>{accountLabels[id]}</option>{/each}</select></label>
         {#if form === 'schedule'}<div class="monthly-date-grid"><label class="form-label">Starting month<input type="month" min="1900-01" max="9999-12" bind:value={startMonth} required /></label><label class="form-label">End date (optional)<input type="date" min={isMonth(startMonth) ? `${startMonth}-01` : '1900-01-01'} max="9999-12-31" bind:value={endDate} /></label></div><label class="form-label">Due day (optional)<input inputmode="numeric" bind:value={dueDay} maxlength="2" placeholder="1 to 31" /></label><p class="form-help">Leave the end date blank for an ongoing payment. A payment due after an end date will not appear in that final month.</p>{:else}<label class="form-label">Actual payment date &amp; time<input type="datetime-local" bind:value={paidAt} required /></label><p class="form-help">Choose a date in {paymentMonth}.</p>{/if}
         <label class="form-label">Budget bucket<select bind:value={bucket}><option value="">Unclassified</option>{#if bucket && !formBuckets.some(item => item.id === bucket)}<option value={bucket}>{bucketLabelForMonth(ledger, bucket, formMonth)} (removed)</option>{/if}{#each formBuckets as item (item.id)}<option value={item.id}>{item.name}</option>{/each}</select></label>
