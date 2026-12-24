@@ -1,5 +1,9 @@
 # Agent task checklist
 
+## Automatic app updates
+
+- [x] Automatic activation with per-tab refresh guards. Release passed 99 tests, 2,554 assertions, zero Svelte diagnostics and the new worker checks. Isolated Chrome verified the previous version on reload, automatic refresh on reconnect, a sign-in draft, session restoration, an expense draft and a delayed simulated save. Verified production dpl_HzaWhmrVwydMHoxnY2N5mK5gQKJp serves the new bundle and matching no-store worker without a manual prompt.
+
 ## Reusable categories
 
 - [x] Added a shared category picker and separate income types. Validated saved lists across backup and merge. Local release passed 99 tests and 2,554 assertions with zero diagnostics. Browser checks at 320, 390 and 1280 px covered immediate save, duplicate handling, refresh, reuse across monthly spending, failure recovery and transaction submission using simulated cloud data. Verified the live picker bundle on dpl_HAQ8syueAEQgT6RMRmjZYWBEhCDV.

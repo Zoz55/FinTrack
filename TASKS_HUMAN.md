@@ -49,7 +49,7 @@ Only tasks delegated to the human appear here. These are acceptance checks and f
 ## Dark-theme acceptance
 
 - [ ] Review overview, activity, plans/accounts, backup and dialogs on your phone. Confirm the near-black/gold/burgundy palette and Arial/Helvetica-style font are a good match to your reference, including while your device is set to light mode.
-- [ ] Reopen the production PWA online and apply its update prompt, then verify the dark startup screen and cached sign-in screen. Installed icons may refresh on the browser’s own schedule.
+- [ ] Reopen the production PWA online after a release, check that the update applies automatically, and verify the dark startup screen and cached sign-in screen. Installed icons may refresh on the browser’s own schedule.
 
 ## Phase 3 acceptance
 
@@ -67,6 +67,6 @@ Only tasks delegated to the human appear here. These are acceptance checks and f
 - [ ] Export a current backup and restore it on a separate test origin/browser; confirm investments, cash links and earlier financial/planning records survive.
 - [x] Deployed the local workspace to the existing Vercel project on 2026-12-21. Hosted GitHub CI remains unverified.
 - [ ] Export records from previous origins and confirm each merge into the chosen account.
-- [ ] On that final deployment verify actual HTTP cache/security headers, no CSP errors, phone layout/navigation/forms, installation, offline warning and online reconnection, and update prompts. These runtime/device checks remain unverified by the agent.
+- [ ] On that final deployment verify actual HTTP cache/security headers, no CSP errors, phone layout/navigation/forms, installation, offline warning and online reconnection, and automatic updates. These runtime/device checks remain unverified by the agent.
 
 - [ ] After deployment, sign in on Android, refresh the same tab and verify the ledger loads without another login; sign out, refresh again and verify the login page appears.

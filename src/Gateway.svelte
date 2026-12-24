@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { registerSW } from 'virtual:pwa-register';
+  import { startUpdates } from './lib/app-updates';
   import { createClient, type Session } from '@supabase/supabase-js';
   import App from './App.svelte';
   import Consent from './lib/Consent.svelte';
@@ -94,12 +94,14 @@
   });
   let error = $state('');
   let busy = $state(false);
-  let updateReady = $state(false);
-  const updateSW = registerSW({ onNeedRefresh() { updateReady = true; } });
 
   onMount(() => {
+    const stopUpdates = startUpdates(() => Boolean(
+      authorizationId || busy || permissionBusy || !sessionReady ||
+      (!session && (email || password || repeat || mode === 'confirm' || notice))
+    ));
     const listener = client?.auth.onAuthStateChange((_event, value) => { session = value; sessionReady = true; });
-    return () => listener?.data.subscription.unsubscribe();
+    return () => { stopUpdates?.(); listener?.data.subscription.unsubscribe(); };
   });
   function switchTo(next: typeof mode) {
     if (next !== 'confirm' && !authorizationId && /^\/(signup\/?)?$/.test(location.pathname)) {
@@ -140,11 +142,6 @@
   const store = new CloudLedger((name, params) => client!.rpc(name, params));
 </script>
 
-{#if updateReady}
-  <div class="update-banner"><span>Finish your changes before updating.</span>
-    <button class="text-button" onclick={() => updateSW(true)}>Update app</button>
-  </div>
-{/if}
 {#if session && client}
   {#key session.user.id}
     {#if authorizationId}

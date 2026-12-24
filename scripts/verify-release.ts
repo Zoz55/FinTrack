@@ -27,9 +27,12 @@ const html = readFileSync('dist/index.html', 'utf8');
 assert(!/<script[^>]*src=["']https?:/i.test(html), 'Remote script dependency in production HTML.');
 assert(!/<script\b[^>]*>\s*[^<\s][\s\S]*?<\/script>/i.test(html), 'Inline scripts violate the production CSP.');
 const worker = readFileSync('dist/sw.js', 'utf8');
+assert(worker.includes('self.skipWaiting()') && worker.includes('.clientsClaim()') && !worker.includes('SKIP_WAITING'),
+  'Service worker must activate automatically and claim existing tabs.');
 const files = readdirSync('dist/assets').filter(name => /\.(js|css)$/.test(name));
 for (const file of files) {
   const bundle = readFileSync(join('dist/assets',file),'utf8');
+  assert(!bundle.includes('Finish your changes before updating.') && !bundle.includes('Update app'), 'Remove the manual update prompt.');
   // The Supabase client itself contains the literal "sb_secret_" prefix.
   const secrets = [process.env.FINTRACK_WRITE_KEY, process.env.SMTP_PASSWORD];
   assert(!/sb_secret_[A-Za-z0-9_-]{16,}/.test(bundle) && !secrets.some(secret => secret && secret !== 'NOT_CONFIGURED' && bundle.includes(secret)),

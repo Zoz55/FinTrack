@@ -1,5 +1,9 @@
 # FinTrack implementation plan
 
+## Automatic app updates
+
+Activate new releases without a prompt. Refresh each tab when online and clear of unsaved forms and pending saves. Keep caching the offline app shell.
+
 ## Reusable categories
 
 Use a dropdown with built-in, saved and previously used names. Save new categories independently in the current account’s ledger. Share expense names with monthly payments and keep income types separate.

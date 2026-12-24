@@ -170,7 +170,7 @@
 
 <svelte:head><title>{page === 'backup' ? 'Backup' : page === 'trends' ? 'Trends' : page === 'investments' ? 'Investments' : page === 'planning' ? 'Wishlist' : page === 'finance' ? 'Plan & accounts' : page === 'monthly' ? 'Monthly spending' : page === 'activity' ? 'Activity' : 'Overview'} · FinTrack</title></svelte:head>
 
-<div class="app-shell">
+<div class="app-shell" aria-busy={busy}>
   <aside class="sidebar">
     <a href="#overview" class="brand" onclick={() => page = 'overview'} aria-label="FinTrack overview"><span class="brand-mark">f<span>↗</span></span>fintrack<span class="brand-dot">.</span></a>
     <div class="workspace-label">YOUR PERSONAL SPACE</div>

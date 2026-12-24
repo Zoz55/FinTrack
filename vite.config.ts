@@ -15,7 +15,7 @@ export default defineConfig({
     }
   },
   plugins: [svelte(), tailwindcss(), VitePWA({
-    registerType: 'prompt',
+    registerType: 'autoUpdate',
     includeAssets: ['icon.svg', 'icons/*.png'],
     manifest: {
       id: '/', name: 'FinTrack — Your everyday money', short_name: 'FinTrack',
